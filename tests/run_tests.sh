@@ -1971,5 +1971,40 @@ printf 'replicates: 1\ncells: 4\nsites: 20000\npopulation_size: 1000\nmutation_r
 "$BIN" --help 2>&1 | grep -q -- "--wga" && bad "--wga must stay hidden in --help" || ok "--wga is not shown in --help"
 cd "$ROOT"
 
+echo "2g70. --vcf-fields: a reduced VCF with only the FORMAT fields asked"
+cd "$TMP" && mkdir -p vf && cd vf
+"$BIN" -n1 -s10 -l5000 -e1000 -u1e-6 -C10 -D0.1 -A0.05 0.01 0 -#3 -ovfa >/dev/null 2>&1
+"$BIN" -n1 -s10 -l5000 -e1000 -u1e-6 -C10 -D0.1 -A0.05 0.01 0 -#3 --vcf-fields GT,DP,AD,PL -ovfb >/dev/null 2>&1
+python3 - <<'P' && ok "--vcf-fields GT,DP,AD,PL: the header and the FORMAT column have only those fields, GT, DP and PL equal those of the full VCF, AD is the count of REF and ALT" || bad "--vcf-fields"
+import sys
+def read(f):
+    hdr, rows = [], []
+    for l in open(f):
+        if l.startswith("##"):
+            hdr.append(l.rstrip("\n"))
+        elif not l.startswith("#") and not l.startswith("[") and l.count("\t") > 8:
+            rows.append(l.rstrip("\n").split("\t"))
+    return hdr, rows
+ha, ra = read("vfa/vcf")
+hb, rb = read("vfb/vcf")
+fmt = [l.split("ID=")[1].split(",")[0] for l in hb if l.startswith("##FORMAT")]
+assert fmt == ["GT", "DP", "AD", "PL"], fmt
+assert len(ra) == len(rb) > 20
+for x, y in zip(ra, rb):
+    assert x[:8] == y[:8] and y[8] == "GT:DP:AD:PL"
+    fx = x[8].split(":")
+    for cx, cy in zip(x[9:], y[9:]):
+        vx, vy = dict(zip(fx, cx.split(":"))), dict(zip(["GT", "DP", "AD", "PL"], cy.split(":")))
+        assert vx["GT"] == vy["GT"] and vx["DP"] == vy["DP"] and vx["PL"] == vy["PL"]
+        alleles = ["ACGT".index(y[3])] + ["ACGT".index(c) for c in y[4].split(",") if c != "."]
+        rc = [int(v) for v in vx["RC"].split(",")]
+        assert [rc[a] for a in alleles] == [int(v) for v in vy["AD"].split(",")]
+        assert sum(int(v) for v in vy["AD"].split(",")) <= int(vy["DP"])
+P
+"$BIN" -n1 -s6 -l1000 -e1000 -u1e-6 -C10 -#3 --vcf-fields GT:XX >VF1.txt 2>&1; [ $? -ne 0 ] && grep -q "XX is not a field" VF1.txt && ok "--vcf-fields with an unknown field is refused" || bad "--vcf-fields XX"
+"$BIN" -n1 -s6 -l1000 -e1000 -u1e-6 -#3 --vcf-fields GT >VF2.txt 2>&1; [ $? -ne 0 ] && grep -q "needs read counts" VF2.txt && ok "--vcf-fields needs read counts (-C)" || bad "--vcf-fields without -C"
+"$BIN" -n1 -s6 -l1000 -e1000 -u1e-6 -C10 -#3 --output vcf-fields=GT:AD -ovfc >/dev/null 2>&1; grep -v "^#" vfc/vcf | awk -F'\t' 'NF>9{print $9; exit}' | grep -qx "GT:AD" && ok "--output vcf-fields=GT:AD (group form)" || bad "--output vcf-fields"
+cd "$ROOT"
+
 [ $fail -eq 0 ] && echo "All tests passed" || echo "Some tests FAILED"
 exit $fail

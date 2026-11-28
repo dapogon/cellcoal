@@ -135,8 +135,53 @@ void CheckModeOptions (void)
 	(void) counts;
 	}
 
+/* --vcf-fields: the fields of the FORMAT column of the VCF with read counts */
+static const struct { const char *name; unsigned bit; } vcfFieldNames[] =
+	{
+	{"GT", VCF_GT}, {"DP", VCF_DP}, {"RC", VCF_RC}, {"AD", VCF_AD}, {"G10", VCF_G10}, {"G10N", VCF_G10N}, {"GL", VCF_GL}, {"GLN", VCF_GLN},
+	{"PL", VCF_PL}, {"PLN", VCF_PLN}, {"ML", VCF_ML}, {"NG", VCF_NG}, {"DG", VCF_DG}, {"TG", VCF_TG}, {"CN", VCF_CN}, {NULL, 0}
+	};
+
+static void SetVCFFields (void)
+	{
+	char	*copy, *tok;
+	int		k, found;
+
+	vcfFieldMask = VCF_DEFAULT;
+	if (vcfFieldsSpec == NULL || vcfFieldsSpec[0] == '\0')
+		return;
+	if (doNGS == NO)
+		{
+		fprintf (stderr, "\nERROR: --vcf-fields needs read counts (-C)\n");
+		exit (-1);
+		}
+	vcfFieldMask = 0;
+	copy = strdup (vcfFieldsSpec);
+	for (tok=strtok (copy, ":,"); tok; tok=strtok (NULL, ":,"))
+		{
+		for (k=0, found=0; vcfFieldNames[k].name; k++)
+			if (strcmp (tok, vcfFieldNames[k].name) == 0)
+				{
+				vcfFieldMask |= vcfFieldNames[k].bit;
+				found = 1;
+				}
+		if (!found)
+			{
+			fprintf (stderr, "\nERROR: --vcf-fields: %s is not a field (GT DP RC AD G10 G10N GL GLN PL PLN ML NG DG TG CN)\n", tok);
+			exit (-1);
+			}
+		}
+	free (copy);
+	if (vcfFieldMask == 0)
+		{
+		fprintf (stderr, "\nERROR: --vcf-fields needs at least one field\n");
+		exit (-1);
+		}
+	}
+
 void CheckReadOptions (void)
 	{
+	SetVCFFields ();
 	if (gainSd > 0.0 || gainLen > 0.0)
 		{
 		if (!(gainSd > 0.0 && gainLen > 0.0))

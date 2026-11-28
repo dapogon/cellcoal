@@ -1562,6 +1562,7 @@ A genotype likelihood that is exactly zero (log10 = -inf; this happens, for inst
   `GT`            Called maximum likelihood genotype
   `DP`            Read depth
   `RC`            Read counts for A, C, G, T
+  `AD`            Read counts of the REF allele and of each ALT allele, in the order of the REF and ALT columns (only with `--vcf-fields`)
   `G10`, `G10N`   Log10 genotype likelihoods of the 10 unphased genotypes (order AA AC AG AT CC CG CT GG GT TT), raw and normalized
   `GL`, `GLN`     Log10 genotype likelihoods for the genotypes formed by the REF and ALT alleles of the line (in VCF order), raw and normalized
   `PL`, `PLN`     Phred-scaled genotype likelihoods (−10 × log10, non-negative integers), raw and normalized
@@ -1569,6 +1570,8 @@ A genotype likelihood that is exactly zero (log10 = -inf; this happens, for inst
   `NG`            Genotype in the NGS library (considers ADO and deletions; ignores doublets)
   `DG`            Genotype in the NGS library for the second cell if there is a doublet
   `TG`            True genotype (considers deletions; ignores ADO and doublets)
+
+**`--vcf-fields LIST`** (group `--output vcf-fields=GT:DP:AD:PL`, `vcf_fields:` in a configuration file; needs `-C`) writes only the fields of the list, separated by `:` or `,`, from `GT DP RC AD G10 G10N GL GLN PL PLN ML NG DG TG CN`. They are always written in the order of the table, whatever the order of the list, and the header declares only them. Without the option the fields are all of the table except `AD`, as before (the outputs do not change). A reduced VCF is much smaller: with 20 cells, 20,000 sites and `-C10`, `--vcf-fields GT:DP:AD:PL` gives 16.5 MB instead of 114 MB. It applies to the VCF and to the BCF (`--bcf`); `CN` is written only with copy-number events.
 
 With copy-number events the field `TG` lists the alleles of all the copies (`A|G|G`) and an extra field `CN` gives the number of copies of each haplotype (`2|1`); the observed genotypes (`GT`, `ML`, `NG`) stay diploid (section 5.2.9). With `--blocks` or `--fasta` the VCF has the positions of the chromosome (CHROM `--contig`, ID `snv<position>`), and the sites of the germline VCF carry the flag `GERMLINE` instead of `SOMATIC`.
 

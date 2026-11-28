@@ -413,6 +413,11 @@ void WriteCnvEvents (int replicate);
 extern int					compressLevel;
 extern char					*seqContextFile;
 extern char					*damageSpec;
+extern char					*vcfFieldsSpec;
+extern unsigned				vcfFieldMask;
+/* fields of the FORMAT column of the VCF with read counts (--vcf-fields); the default is the original set (all but AD) */
+enum { VCF_GT = 1, VCF_DP = 2, VCF_RC = 4, VCF_AD = 8, VCF_G10 = 16, VCF_G10N = 32, VCF_GL = 64, VCF_GLN = 128, VCF_PL = 256, VCF_PLN = 512, VCF_ML = 1024, VCF_NG = 2048, VCF_DG = 4096, VCF_TG = 8192, VCF_CN = 16384,
+	VCF_DEFAULT = 0x7FFF & ~8 };
 extern double				insertMean, insertSd, bulkDepth, dupMean, qualSd, qualSlope, strandBias;
 void				GenerateReadLevel (long int *seed, int dataSetNum);
 void				WriteTruthVcf (int dataSetNum);

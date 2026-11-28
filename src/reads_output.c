@@ -296,6 +296,22 @@ static char *VCF_PutGTAllele (char *p, int allele, int referenceAllele, const Si
 	return p;
 	}
 
+#define VCFHAS(bits) ((vcfFieldMask & (bits)) != 0)
+
+/* the FORMAT column: the fields of --vcf-fields in a fixed order */
+static void VCFFormatColumn (FILE *fp)
+	{
+	static const struct { unsigned bit; const char *name; } fields[] =
+		{ {VCF_GT, "GT"}, {VCF_DP, "DP"}, {VCF_RC, "RC"}, {VCF_AD, "AD"}, {VCF_G10, "G10"}, {VCF_G10N, "G10N"}, {VCF_GL, "GL"}, {VCF_GLN, "GLN"}, {VCF_PL, "PL"}, {VCF_PLN, "PLN"},
+		  {VCF_ML, "ML"}, {VCF_NG, "NG"}, {VCF_DG, "DG"}, {VCF_TG, "TG"}, {VCF_CN, "CN"}, {0, NULL} };
+	int		k, n = 0;
+
+	fputc ('\t', fp);
+	for (k=0; fields[k].name; k++)
+		if (VCFHAS(fields[k].bit) && (fields[k].bit != VCF_CN || CN_EVENTS))
+			fprintf (fp, "%s%s", n++ ? ":" : "", fields[k].name);
+	}
+
 /* writes the tab-started genotype fields (GT ... TG) of one cell at one SNV site */
 static void VCFCellFields (FILE *fp, CellSiteStr *cs, const double *glp, DoubletSiteStr *ds, int hasDoublet, SiteStr *st, int referenceAllele, int npairs, const int *pa1, const int *pa2, int cellIdx, int siteIdx)
 	{
@@ -304,7 +320,7 @@ static void VCFCellFields (FILE *fp, CellSiteStr *cs, const double *glp, Doublet
 	double	(*L[2])[4];			/* the likelihoods and the normalized likelihoods */
 	char	txt[2][4][4][400];	/* text of the G10 / G10N values (a %.2f of a huge double can be long) */
 	int		txtLen[2][4][4];
-	int		*rc, numReads, MLm, MLp, l, k, a1, a2, v;
+	int		*rc, numReads, MLm, MLp, l, k, a1, a2, v, nf = 0;
 	int		MLmatAllele = cs->MLmatAllele, MLpatAllele = cs->MLpatAllele;
 
 	for (k=0; k<4; k++)
@@ -326,41 +342,71 @@ static void VCFCellFields (FILE *fp, CellSiteStr *cs, const double *glp, Doublet
 
 	L[0] = LG;  L[1] = NLG;
 
-	/* GT */
+	/* the fields chosen with --vcf-fields (by default all but AD), always in this order; the first one has no ':' before it */
+#define VCF_SEP() do { if (nf++ > 0) *p++ = ':'; } while (0)
 	*p++ = '\t';
-	p = VCF_PutGTAllele (p, MLmatAllele, referenceAllele, st);
-	*p++ = '|';
-	p = VCF_PutGTAllele (p, MLpatAllele, referenceAllele, st);
 
-	/* DP, RC */
-	*p++ = ':';
-	p = VCF_PutInt (p, numReads);
-	*p++ = ':';
-	p = VCF_PutInt (p, rc[A]);  *p++ = ',';
-	p = VCF_PutInt (p, rc[C]);  *p++ = ',';
-	p = VCF_PutInt (p, rc[G]);  *p++ = ',';
-	p = VCF_PutInt (p, rc[T]);
-
-	/* G10 and G10N (plain and normalized): the text of each of the 10 values is kept, because GL and GLN repeat a subset of them */
-	for (v=0; v<2; v++)
+	/* GT */
+	if (VCFHAS(VCF_GT))
 		{
-		*p++ = ':';
-		for (k=0; k<4; k++)
-			for (l=k; l<4; l++)
-				{
-				if (!(k == 0 && l == 0))
-					*p++ = ',';
-				txtLen[v][k][l] = (int)(VCF_PutLL (txt[v][k][l], L[v][k][l]) - txt[v][k][l]);
-				memcpy (p, txt[v][k][l], (size_t)txtLen[v][k][l]);
-				p += txtLen[v][k][l];
-				VCF_ROOM (fp, buf, p);
-				}
+		VCF_SEP ();
+		p = VCF_PutGTAllele (p, MLmatAllele, referenceAllele, st);
+		*p++ = '|';
+		p = VCF_PutGTAllele (p, MLpatAllele, referenceAllele, st);
 		}
+
+	/* DP, RC, AD */
+	if (VCFHAS(VCF_DP))
+		{
+		VCF_SEP ();
+		p = VCF_PutInt (p, numReads);
+		}
+	if (VCFHAS(VCF_RC))
+		{
+		VCF_SEP ();
+		p = VCF_PutInt (p, rc[A]);  *p++ = ',';
+		p = VCF_PutInt (p, rc[C]);  *p++ = ',';
+		p = VCF_PutInt (p, rc[G]);  *p++ = ',';
+		p = VCF_PutInt (p, rc[T]);
+		}
+	if (VCFHAS(VCF_AD))		/* reads of the reference allele and of every alternate allele (the order of the REF and ALT columns) */
+		{
+		VCF_SEP ();
+		p = VCF_PutInt (p, rc[referenceAllele]);
+		for (k=0; k<st->numAltAlleles; k++)
+			{
+			*p++ = ',';
+			p = VCF_PutInt (p, rc[st->alternateAlleles[k]]);
+			}
+		}
+
+	/* the text of each of the 10 values of G10 (plain) and G10N (normalized) is kept, because GL and GLN repeat a subset of them */
+	for (v=0; v<2; v++)
+		if (VCFHAS(v == 0 ? (VCF_G10 | VCF_GL) : (VCF_G10N | VCF_GLN)))
+			for (k=0; k<4; k++)
+				for (l=k; l<4; l++)
+					txtLen[v][k][l] = (int)(VCF_PutLL (txt[v][k][l], L[v][k][l]) - txt[v][k][l]);
+	/* G10 and G10N */
+	for (v=0; v<2; v++)
+		if (VCFHAS(v == 0 ? VCF_G10 : VCF_G10N))
+			{
+			VCF_SEP ();
+			for (k=0; k<4; k++)
+				for (l=k; l<4; l++)
+					{
+					if (!(k == 0 && l == 0))
+						*p++ = ',';
+					memcpy (p, txt[v][k][l], (size_t)txtLen[v][k][l]);
+					p += txtLen[v][k][l];
+					VCF_ROOM (fp, buf, p);
+					}
+			}
 	/* GL and GLN */
 	for (v=0; v<2; v++)
-		{
-		*p++ = ':';
-		for (k=0; k<npairs; k++)
+		if (VCFHAS(v == 0 ? VCF_GL : VCF_GLN))
+			{
+			VCF_SEP ();
+			for (k=0; k<npairs; k++)
 			{
 			if (k > 0)
 				*p++ = ',';
@@ -376,8 +422,9 @@ static void VCFCellFields (FILE *fp, CellSiteStr *cs, const double *glp, Doublet
 		}
 	/* PL and PLN  (the non-doublet logGL is tested for infinity in both cases, as in the original) */
 	for (v=0; v<2; v++)
+		if (VCFHAS(v == 0 ? VCF_PL : VCF_PLN))
 		{
-		*p++ = ':';
+		VCF_SEP ();
 		for (k=0; k<npairs; k++)
 			{
 			a1 = pa1[k];  a2 = pa2[k];
@@ -391,31 +438,40 @@ static void VCFCellFields (FILE *fp, CellSiteStr *cs, const double *glp, Doublet
 			}
 		}
 	/* ML */
-	*p++ = ':';
-	if (numReads > 0)
+	if (VCFHAS(VCF_ML))
 		{
-		*p++ = WhichNuc (MLm);  *p++ = '/';  *p++ = WhichNuc (MLp);
-		}
-	else
-		{
-		*p++ = '.';  *p++ = '/';  *p++ = '.';
+		VCF_SEP ();
+		if (numReads > 0)
+			{
+			*p++ = WhichNuc (MLm);  *p++ = '/';  *p++ = WhichNuc (MLp);
+			}
+		else
+			{
+			*p++ = '.';  *p++ = '/';  *p++ = '.';
+			}
 		}
 	/* NG */
-	*p++ = ':';
-	*p++ = WhichNuc (MLmatAllele);  *p++ = '|';  *p++ = WhichNuc (MLpatAllele);
+	if (VCFHAS(VCF_NG))
+		{
+		VCF_SEP ();
+		*p++ = WhichNuc (MLmatAllele);  *p++ = '|';  *p++ = WhichNuc (MLpatAllele);
+		}
 	/* DG */
-	*p++ = ':';
-	if (hasDoublet == NO)
+	if (VCFHAS(VCF_DG))
 		{
-		*p++ = '.';  *p++ = '/';  *p++ = '.';
+		VCF_SEP ();
+		if (hasDoublet == NO)
+			{
+			*p++ = '.';  *p++ = '/';  *p++ = '.';
+			}
+		else
+			{
+			*p++ = WhichNuc (ds->maternalAlleleDoublet);  *p++ = '|';  *p++ = WhichNuc (ds->paternalAlleleDoublet);
+			}
 		}
-	else
+	/* TG and CN */
+	if (VCFHAS(VCF_TG | VCF_CN))
 		{
-		*p++ = WhichNuc (ds->maternalAlleleDoublet);  *p++ = '|';  *p++ = WhichNuc (ds->paternalAlleleDoublet);
-		}
-	/* TG */
-	*p++ = ':';
-	{
 	Geno	exM[MAX_COPIES], exP[MAX_COPIES];
 	int		nM = 0, nP = 0, e;
 
@@ -426,18 +482,25 @@ static void VCFCellFields (FILE *fp, CellSiteStr *cs, const double *glp, Doublet
 		if (cs->truePaternalAllele != DELETION)
 			nP = ExtraCopies (cellIdx, PATERNAL, siteIdx, exP);
 		}
-	*p++ = WhichNuc (cs->trueMaternalAllele);
-	for (e=0; e<nM; e++)
+	if (VCFHAS(VCF_TG))
 		{
-		*p++ = '|';  *p++ = WhichNuc (exM[e]);
+		VCF_SEP ();
+		*p++ = WhichNuc (cs->trueMaternalAllele);
+		for (e=0; e<nM; e++)
+			{
+			*p++ = '|';  *p++ = WhichNuc (exM[e]);
+			}
+		*p++ = '|';  *p++ = WhichNuc (cs->truePaternalAllele);
+		for (e=0; e<nP; e++)
+			{
+			*p++ = '|';  *p++ = WhichNuc (exP[e]);
+			}
 		}
-	*p++ = '|';  *p++ = WhichNuc (cs->truePaternalAllele);
-	for (e=0; e<nP; e++)
+	if (CN_EVENTS && VCFHAS(VCF_CN))		/* CN: number of copies of the maternal and the paternal haplotype */
 		{
-		*p++ = '|';  *p++ = WhichNuc (exP[e]);
+		VCF_SEP ();
+		p += sprintf (p, "%d|%d", (cs->trueMaternalAllele != DELETION) + nM, (cs->truePaternalAllele != DELETION) + nP);
 		}
-	if (CN_EVENTS)		/* CN: number of copies of the maternal and the paternal haplotype */
-		p += sprintf (p, ":%d|%d", (cs->trueMaternalAllele != DELETION) + nM, (cs->truePaternalAllele != DELETION) + nP);
 	}
 
 	fwrite (buf, 1, (size_t)(p - buf), fp);
@@ -520,7 +583,7 @@ static void VCFSiteLine (FILE *fp, int j)
 	fprintf (fp, (germFlag != NULL && germFlag[j]) ? ";GERMLINE" : ";SOMATIC");
 	
 	/* VFC: FORMAT */
-	fprintf (fp, "\tGT:DP:RC:G10:G10N:GL:GLN:PL:PLN:ML:NG:DG:TG%s", CN_EVENTS ? ":CN" : "");
+	VCFFormatColumn (fp);
 	
 	{
 	int npairs = 0, pa1[10], pa2[10];
@@ -563,19 +626,35 @@ static void PrintVCFHeader (FILE *fp)
 	if (blocksOn && germFlag != NULL)
 		fprintf (fp,"\n##INFO=<ID=GERMLINE,Number=0,Type=Flag,Description=\"Germline SNV of --germline-vcf or --germline-pop\">");
 	fprintf (fp,"\n##FILTER=<ID=s50,Description=\"Less than half of samples have data\">");
-	fprintf (fp,"\n##FORMAT=<ID=GT,Number=1,Type=String,Description=\"Called ML genotype\">");
-	fprintf (fp,"\n##FORMAT=<ID=DP,Number=1,Type=Integer,Description=\"Read depth\">");
-	fprintf (fp,"\n##FORMAT=<ID=RC,Number=4,Type=Integer,Description=\"Read counts for ACGT\">");
-	fprintf (fp,"\n##FORMAT=<ID=G10,Number=G,Type=Float,Description=\"Log10-scaled genotype likelihoods for all 10 genotypes (order is AA AC AG AT CC CG CT GG GT TT)\">");
-	fprintf (fp,"\n##FORMAT=<ID=G10N,Number=G,Type=Float,Description=\"Normalized log10-scaled genotype likelihoods for all 10 genotypes (order is AA AC AG AT CC CG CT GG GT TT)\">");
-	fprintf (fp,"\n##FORMAT=<ID=GL,Number=G,Type=Float,Description=\"Log10-scaled genotype likelihoods\">");
-	fprintf (fp,"\n##FORMAT=<ID=GLN,Number=G,Type=Float,Description=\"Normalized log10-scaled genotype likelihoods\">");
-	fprintf (fp,"\n##FORMAT=<ID=PL,Number=G,Type=Integer,Description=\"Phred-scaled genotype likelihoods\">");
-	fprintf (fp,"\n##FORMAT=<ID=PLN,Number=G,Type=Integer,Description=\"Normalized Phred-scaled genotype likelihoods\">");	fprintf (fp,"\n##FORMAT=<ID=ML,Number=1,Type=String,Description=\"Maximum likelihood genotype\">");
-	fprintf (fp,"\n##FORMAT=<ID=NG,Number=1,Type=String,Description=\"Genotype in the NGS library (considers ADO/DEL; ignores doublets)\">");
-	fprintf (fp,"\n##FORMAT=<ID=DG,Number=1,Type=String,Description=\"Genotype in the NGS library for the second cell if there is a doublet\">");
-	fprintf (fp,"\n##FORMAT=<ID=TG,Number=1,Type=String,Description=\"True genotype (considers DEL; ignores ADO/doublets%s\">", CN_EVENTS ? "); with copy-number events it lists the alleles of all the copies, the maternal ones first" : "");
-	if (CN_EVENTS)
+	if (VCFHAS(VCF_GT))
+		fprintf (fp,"\n##FORMAT=<ID=GT,Number=1,Type=String,Description=\"Called ML genotype\">");
+	if (VCFHAS(VCF_DP))
+		fprintf (fp,"\n##FORMAT=<ID=DP,Number=1,Type=Integer,Description=\"Read depth\">");
+	if (VCFHAS(VCF_RC))
+		fprintf (fp,"\n##FORMAT=<ID=RC,Number=4,Type=Integer,Description=\"Read counts for ACGT\">");
+	if (VCFHAS(VCF_AD))
+		fprintf (fp,"\n##FORMAT=<ID=AD,Number=R,Type=Integer,Description=\"Read counts of the reference allele and of the alternate alleles, in the order of REF and ALT\">");
+	if (VCFHAS(VCF_G10))
+		fprintf (fp,"\n##FORMAT=<ID=G10,Number=G,Type=Float,Description=\"Log10-scaled genotype likelihoods for all 10 genotypes (order is AA AC AG AT CC CG CT GG GT TT)\">");
+	if (VCFHAS(VCF_G10N))
+		fprintf (fp,"\n##FORMAT=<ID=G10N,Number=G,Type=Float,Description=\"Normalized log10-scaled genotype likelihoods for all 10 genotypes (order is AA AC AG AT CC CG CT GG GT TT)\">");
+	if (VCFHAS(VCF_GL))
+		fprintf (fp,"\n##FORMAT=<ID=GL,Number=G,Type=Float,Description=\"Log10-scaled genotype likelihoods\">");
+	if (VCFHAS(VCF_GLN))
+		fprintf (fp,"\n##FORMAT=<ID=GLN,Number=G,Type=Float,Description=\"Normalized log10-scaled genotype likelihoods\">");
+	if (VCFHAS(VCF_PL))
+		fprintf (fp,"\n##FORMAT=<ID=PL,Number=G,Type=Integer,Description=\"Phred-scaled genotype likelihoods\">");
+	if (VCFHAS(VCF_PLN))
+		fprintf (fp,"\n##FORMAT=<ID=PLN,Number=G,Type=Integer,Description=\"Normalized Phred-scaled genotype likelihoods\">");
+	if (VCFHAS(VCF_ML))
+		fprintf (fp,"\n##FORMAT=<ID=ML,Number=1,Type=String,Description=\"Maximum likelihood genotype\">");
+	if (VCFHAS(VCF_NG))
+		fprintf (fp,"\n##FORMAT=<ID=NG,Number=1,Type=String,Description=\"Genotype in the NGS library (considers ADO/DEL; ignores doublets)\">");
+	if (VCFHAS(VCF_DG))
+		fprintf (fp,"\n##FORMAT=<ID=DG,Number=1,Type=String,Description=\"Genotype in the NGS library for the second cell if there is a doublet\">");
+	if (VCFHAS(VCF_TG))
+		fprintf (fp,"\n##FORMAT=<ID=TG,Number=1,Type=String,Description=\"True genotype (considers DEL; ignores ADO/doublets%s\">", CN_EVENTS ? "); with copy-number events it lists the alleles of all the copies, the maternal ones first" : "");
+	if (CN_EVENTS && VCFHAS(VCF_CN))
 		fprintf (fp,"\n##FORMAT=<ID=CN,Number=1,Type=String,Description=\"True number of copies of the maternal and the paternal haplotype\">");
 	fprintf (fp,"\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT");
 	
