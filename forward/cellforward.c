@@ -121,7 +121,7 @@ static double	driverTarget = 3.5;						/* expected number of clones with a drive
 static long		maxClones = 0, driverClones = 0;		/* limit of the clones with a random driver per tumor (0 = no limit) */
 static double	mutatorRate = 0.0, mutatorFactor = -1.0, presetMutation[MAX_PRESET];	/* hypermutators */
 static int		mutatorsOn = 0;
-static int		presetN = 0, presetParent[MAX_PRESET];			/* clones that the user starts at a given time (clone 1, 2, ...; the first clone, without drivers, is 0) */
+static int		neutralNotice = 0, presetN = 0, presetParent[MAX_PRESET];			/* clones that the user starts at a given time (clone 1, 2, ...; the first clone, without drivers, is 0) */
 static double	presetTime[MAX_PRESET], presetFitness[MAX_PRESET];
 static uint64_t	seed = 0;
 static const char *outDir = "cellforward_out";
@@ -389,6 +389,11 @@ static void ReadOptions (int argc, char **argv)
 	if (driverRate > 0.0 && driverOnGrowth && !(birthRate > deathRate))
 		Fail ("--driver-acts-on growth needs a tumor that grows (--birth greater than --death); use --driver-acts-on birth%s", "");
 	presetN = nTime;
+	if (!(driverEffect > -1.0) && presetN == 0 && driverRate == 0.0)
+		{
+		neutralNotice = 1;
+		fprintf (stderr, "No drivers: --driver-effect not given; tumors are neutral unless --clone-time is used\n");
+		}
 	if (mutatorRate > 0.0)
 		mutatorsOn = 1;
 	if (nTime != nFit || (nPar > 0 && nPar != nTime))
@@ -1342,6 +1347,8 @@ int main (int argc, char **argv)
 	for (i=1; i<argc; i++)
 		fprintf (fpLog, " %s", argv[i]);
 	fprintf (fpLog, "\nseed: %llu\n", (unsigned long long) seed);
+	if (neutralNotice)
+		fprintf (fpLog, "No drivers: --driver-effect not given; tumors are neutral unless --clone-time is used\n");
 	fclose (fpLog);
 	fprintf (fp[1], "replicate\tcell\tclone\tdrivers\tbirth_rate_relative\tmutation_factor\n");
 	fprintf (fp[2], "replicate\tclone\tparent_clone\tdrivers\ttime\tbirth_rate_relative\tcells_at_end\tcells_sampled\tdeath_rate\n");
