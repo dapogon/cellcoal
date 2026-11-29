@@ -12,6 +12,7 @@ Gini, MAPD), the duplicates, the MAPQ, the insert size, the length of the reads,
 For FASTQ files it writes <name>.fastq.json: the length of the reads, the base quality, the GC, the Ns and the fraction of duplicates
 (the same first 40 bases in R1 and the same first 40 in R2, among the first reads).
 --stride K reads every K-th record of the BAM (the counts are multiplied by K): faster, for a first look.
+--scale K: the BAM is already a 1/K subsample (samtools view -s), the counts are multiplied by K; the BAM can be a pipe (a FIFO).
 """
 import argparse, gzip, json, math, os, re, struct, sys, collections
 
@@ -21,6 +22,7 @@ ap.add_argument("files", nargs="+")
 ap.add_argument("--out", default=".")
 ap.add_argument("--window", type=int, default=100000, help="BAM: window of the depth, in bases")
 ap.add_argument("--stride", type=int, default=1, help="BAM: use one record of every STRIDE")
+ap.add_argument("--scale", type=int, default=1, help="BAM: the file is a 1/SCALE random subsample (samtools view -s): the counts are multiplied by SCALE")
 ap.add_argument("--max-reads", type=int, default=5000000, help="FASTQ: reads to read")
 ap.add_argument("--chroms", default="1-22", help="BAM: chromosomes of the depth, e.g. 1-22 or 1-22,X")
 args = ap.parse_args()
@@ -104,7 +106,7 @@ def summarize_bam(path):
         if args.stride > 1 and k % args.stride:
             continue
         ref, pos, lrn, mapq, bn, ncig, flag, lseq, nref2, npos, tlen = unp.unpack_from(rec, 0)
-        S = args.stride
+        S = args.stride * args.scale
         tot["records"] += S
         if flag & 4:
             tot["unmapped"] += S
