@@ -31,5 +31,5 @@ test:
 
 about:
   home: https://github.com/dapogon/cellcoal
-  license: GPL-2.0-or-later
+  license: GPL-3.0-or-later
   summary: Coalescent simulator of single-cell NGS data

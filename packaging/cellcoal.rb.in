@@ -3,7 +3,7 @@ class Cellcoal < Formula
   homepage "https://github.com/dapogon/cellcoal"
   url "https://github.com/dapogon/cellcoal/archive/refs/tags/v@VERSION@.tar.gz"
   sha256 "@SHA256@"
-  license "GPL-2.0-or-later"
+  license "GPL-3.0-or-later"
 
   depends_on "libomp"
 

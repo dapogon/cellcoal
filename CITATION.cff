@@ -8,7 +8,7 @@ authors:
     affiliation: "Universidade de Vigo"
 repository-code: "https://github.com/dapogon/cellcoal"
 url: "https://dapogon.github.io/cellcoal/"
-license: GPL-2.0-or-later
+license: GPL-3.0-or-later
 abstract: >-
   CellCoal simulates the somatic evolution of single cells: a coalescent genealogy of a sample of diploid cells from a
   growing population, somatic mutations under several models, and the single-cell sequencing process (allelic dropout,

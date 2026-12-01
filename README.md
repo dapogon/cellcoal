@@ -109,4 +109,4 @@ A detailed manual is available in [html](https://dapogon.github.io/cellcoal/) or
 
 ## License
 
-CellCoal is free software, distributed under the GNU General Public License, version 2 or (at your option) any later version; see [LICENSE](LICENSE).
+CellCoal is free software, distributed under the GNU General Public License, version 3 or (at your option) any later version; see [LICENSE](LICENSE).
