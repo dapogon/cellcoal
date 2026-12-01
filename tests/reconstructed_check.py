@@ -12,10 +12,10 @@ REPS = int(sys.argv[2]) if len(sys.argv) > 2 else 400
 S = 20
 tmp = tempfile.mkdtemp()
 
-def run(method, stop, b, d, mode, seed):
+def run(method, stop, b, d, mode, seed, extra=()):
     out = os.path.join(tmp, "%s%s%s" % (method, mode, seed))
     mut = ["--mutation-rate", "1", "--division-mutation-rate", "0"] if mode == "time" else ["--mutation-rate", "0", "--division-mutation-rate", "1"]
-    subprocess.run([CF, "--birth", str(b), "--death", str(d)] + stop + ["-s", str(S), "-n", str(REPS), "--seed", str(seed), "--tree-method", method, "-o", out] + mut, capture_output=True, check=True)
+    subprocess.run([CF, "--birth", str(b), "--death", str(d)] + stop + ["-s", str(S), "-n", str(REPS), "--seed", str(seed), "--tree-method", method, "-o", out] + mut + list(extra), capture_output=True, check=True)
     pair, root = [], []
     for nwk in open(os.path.join(out, "trees.nwk")).read().split("\n"):
         if nwk.strip():
@@ -30,14 +30,16 @@ def stat(x):
 ok = True
 print("%d replicates, %d sampled cells; mean over pairs, forward / reconstructed (z = difference in standard errors; sd ratio)" % (REPS, S))
 print("%-34s %-30s %-30s" % ("tumor", "time since the coalescence", "divisions of the pair"))
-for b, d, stop in ((0.5, 0.1, ["--size", "2000"]), (0.5, 0.4, ["--size", "2000"]), (0.5, 0.1, ["--size", "30000"]), (0.5, 0.1, ["--time", "15"]), (0.5, 0.4, ["--time", "40"])):
+for b, d, stop, extra in ((0.5, 0.1, ["--size", "2000"], ()), (0.5, 0.4, ["--size", "2000"], ()), (0.5, 0.1, ["--size", "30000"], ()), (0.5, 0.1, ["--time", "15"], ()), (0.5, 0.4, ["--time", "40"], ()),
+                         (0.5, 0.1, ["--size", "5000"], ("--sample-window", "0.2")), (0.5, 0.1, ["--size", "5000"], ("--sample-window", "0.05")),
+                         (0.5, 0.4, ["--size", "5000"], ("--sample-window", "0.5")), (0.5, 0.1, ["--size", "5000"], ("--sample-window", "0.1", "--sample-windows", "2"))):
     cols = []
     for mode in ("time", "div"):
-        f, r = stat(run("forward", stop, b, d, mode, 5)), stat(run("reconstructed", stop, b, d, mode, 6))
+        f, r = stat(run("forward", stop, b, d, mode, 5, extra)), stat(run("reconstructed", stop, b, d, mode, 6, extra))
         z = (f[0] - r[0]) / math.sqrt(f[1] ** 2 + r[1] ** 2)
         sdr = r[2] / f[2]
         good = abs(z) < 3.5 and abs(f[0] / r[0] - 1) < 0.05 and 0.8 < sdr < 1.2
         ok &= good
         cols.append("%.2f / %.2f z=%+.1f sd %.2f%s" % (f[0], r[0], z, r[2] / f[2], "" if good else " FAIL"))
-    print("%-34s %-30s %-30s" % ("b=%g d=%g %s" % (b, d, " ".join(stop)), cols[0], cols[1]))
+    print("%-34s %-30s %-30s" % ("b=%g d=%g %s" % (b, d, " ".join(stop + list(extra))), cols[0], cols[1]))
 sys.exit(0 if ok else 1)

@@ -116,6 +116,13 @@ static double	driverRate = 0.0, driverEffect = -1.0, mutationRate = 1.0, divisio
 static int		driverExponential = 1, driverOnGrowth = 1;
 static int		driverRateGiven = 0, driverOnDeath = 0, jobs = 1;
 static int		treeMethod = 0;				/* 0 auto, 1 forward, 2 reconstructed */
+#define MAX_SCHED 64
+static double	carryK = 0.0, plateauAfter = -1.0, plateauTime = -1.0;	/* logistic growth: carrying capacity; generations of sampling after 0.9 of the plateau; time of that */
+static double	schedSize[MAX_SCHED], schedDeath[MAX_SCHED];			/* death rate by steps of the size of the tumor */
+static int		schedN = 0, deathGiven = 0;
+static double	windowFraction = 1.0;						/* sample in a window of contiguous leaves with this fraction of the tumor */
+static int		windowCount = 1;
+static char		scenarioText[2048] = "exponential";
 static double	cycleShape = 1.0;						/* shape k of the gamma waiting time between divisions (1: exponential) */
 static double	driverTarget = 3.5;						/* expected number of clones with a driver per tumor when --driver-rate is not given */
 static long		maxClones = 0, driverClones = 0;		/* limit of the clones with a random driver per tumor (0 = no limit) */
@@ -151,7 +158,18 @@ static void Usage (FILE *fp)
 "  --death D           death rate of a cell (default 0)\n"
 "  --size N            stop when the tumor has N cells\n"
 "  --time T            stop after T generations (the tumor can have any size)\n"
-"                      exactly one of --size and --time is needed; a tumor that dies out is simulated again\n\n"
+"                      exactly one of --size, --time and --sample-after-plateau is needed; a tumor that dies out is simulated again\n\n"
+"scenarios without selection (all the cells have the same fitness; they also work with the clones of --clone-time)\n"
+"  --carrying-capacity K  logistic growth: the birth rate of a cell is b (1 - N / K), N the cells of the tumor, and the death rate does not change,\n"
+"                      so the tumor stops growing around its plateau K (1 - death / birth) (K when --death is 0). Not with --cycle-shape\n"
+"  --sample-after-plateau T  with --carrying-capacity: the tumor is sampled T generations after it reaches 0.9 of its plateau (the time of that\n"
+"                      is plateau_time in summary.tsv); instead of --size and --time\n"
+"  --death-schedule \"N1:d1,N2:d2,...\"  the death rate by steps of the number of cells N of the tumor: d1 when it has N1 cells or more, until N2, ...\n"
+"                      (the death rate below N1, and with N1 = 0 always, is --death), e.g. \"0:0.1,1000:0.45\" for a tumor that slows down\n"
+"  --sample-window F   the cells are chosen at random in a window of contiguous leaves of the tree of the tumor with a fraction F of its cells, at a\n"
+"                      random place (default 1: all the tumor). A case of strong isolation by distance, a sample biased to a clade; F is a knob\n"
+"                      of the bias, not the size of a biopsy. With --size, or the full simulation (--tree-method forward)\n"
+"  --sample-windows W  W windows of this size, with s / W cells in each, that do not overlap (multi-region; default 1)\n\n"
 "driver mutations (they raise the birth rate; the fitness of a clone is not an input but the result of its drivers)\n"
 "  --driver-rate P     probability that a daughter cell of a division gets a new driver (default: none without --driver-effect; with it, a rate\n"
 "                      that gives about 3 or 4 clones with a driver per tumor, from --size or --time)\n"
@@ -229,6 +247,79 @@ static int NumberList (const char *opt, const char *text, double *v, int max)
 	return n;
 	}
 
+/* the scenarios of CellRate: logistic growth, death by steps of the size, sampling in a window of the tumor */
+static void CheckScenarios (void)
+	{
+	int		i, n;
+	double	keq;
+	char	part[256];
+
+	if (cycleShape != 1.0 && (carryK != 0.0 || schedN > 0))
+		Fail ("--carrying-capacity and --death-schedule need --cycle-shape 1 (exponential waiting times)%s", "");
+	if (carryK != 0.0)
+		{
+		if (!(carryK > 0.0))
+			Fail ("--carrying-capacity is a number of cells, greater than 0%s", "");
+		if (!(birthRate > deathRate))
+			Fail ("--carrying-capacity needs a tumor that grows (--birth greater than --death)%s", "");
+		keq = carryK * (1.0 - deathRate / birthRate);
+		if (keq < 10.0)
+			Fail ("the plateau of --carrying-capacity, K (1 - death / birth), has to be at least 10 cells%s", "");
+		if (stopSize > 0.0 && stopSize >= keq)
+			Fail ("--size is not below the plateau of the tumor, K (1 - death / birth): use --sample-after-plateau or --time%s", "");
+		if (schedN > 0)
+			Fail ("--carrying-capacity and --death-schedule are not combined%s", "");
+		}
+	if (plateauAfter >= 0.0 && !(carryK > 0.0))
+		Fail ("--sample-after-plateau needs --carrying-capacity%s", "");
+	if (schedN > 0)
+		{
+		for (i=0; i<schedN; i++)
+			{
+			if (schedSize[i] < 0.0 || schedDeath[i] < 0.0 || (i > 0 && !(schedSize[i] > schedSize[i-1])))
+				Fail ("--death-schedule: sizes increasing and from 0, death rates not negative%s", "");
+			}
+		if (schedSize[0] == 0.0)				/* the first step starts at the beginning: it is the death rate of the tumor */
+			{
+			if (deathGiven && deathRate != schedDeath[0])
+				Fail ("--death and the first step (size 0) of --death-schedule are different%s", "");
+			deathRate = schedDeath[0];
+			}
+		if (driverRate > 0.0 && driverOnDeath)
+			Fail ("--death-schedule is not combined with --driver-acts-on death%s", "");
+		}
+	if (!(windowFraction > 0.0) || windowFraction > 1.0)
+		Fail ("--sample-window is a fraction of the tumor, in (0, 1]%s", "");
+	if (windowCount < 1 || windowCount * windowFraction > 1.0 + 1e-9)
+		Fail ("--sample-windows is a number of windows (at least 1) that fit in the tumor: windows x fraction at most 1%s", "");
+	if (sampleSize < windowCount)
+		Fail ("the sample (-s) has fewer cells than --sample-windows%s", "");
+	if (stopSize > 0.0 && ceil (windowFraction * stopSize) < ceil ((double) sampleSize / windowCount))
+		Fail ("the window (--sample-window x --size cells) has fewer cells than the sample in it%s", "");
+	if (!(driverRateGiven) && driverEffect > -1.0 && (carryK > 0.0 || schedN > 0))
+		Fail ("--driver-rate is needed with --carrying-capacity or --death-schedule%s", "");
+	/* the scenario and its parameters, for summary.tsv */
+	n = 0;
+	scenarioText[0] = '\0';
+	if (carryK > 0.0)
+		{
+		snprintf (part, sizeof (part), "logistic-birth;carrying-capacity=%g", carryK);
+		n += snprintf (scenarioText + n, sizeof (scenarioText) - n, "%s", part);
+		if (plateauAfter >= 0.0)
+			n += snprintf (scenarioText + n, sizeof (scenarioText) - n, ";sample-after-plateau=%g", plateauAfter);
+		}
+	if (schedN > 0)
+		{
+		n += snprintf (scenarioText + n, sizeof (scenarioText) - n, "%sdeath-schedule=", n ? ";" : "");
+		for (i=0; i<schedN && n < (int) sizeof (scenarioText) - 64; i++)
+			n += snprintf (scenarioText + n, sizeof (scenarioText) - n, "%s%g:%g", i ? "," : "", schedSize[i], schedDeath[i]);
+		}
+	if (windowFraction != 1.0 || windowCount != 1)
+		n += snprintf (scenarioText + n, sizeof (scenarioText) - n, "%ssample-window=%g;sample-windows=%d", n ? ";" : "", windowFraction, windowCount);
+	if (n == 0)
+		snprintf (scenarioText, sizeof (scenarioText), "exponential");
+	}
+
 static void ReadOptions (int argc, char **argv)
 	{
 	int		i;
@@ -260,7 +351,36 @@ static void ReadOptions (int argc, char **argv)
 		if (strcmp (opt, "--birth") == 0)
 			birthRate = Number (opt, val);
 		else if (strcmp (opt, "--death") == 0)
+			{
 			deathRate = Number (opt, val);
+			deathGiven = 1;
+			}
+		else if (strcmp (opt, "--carrying-capacity") == 0)
+			carryK = Number (opt, val);
+		else if (strcmp (opt, "--sample-after-plateau") == 0)
+			plateauAfter = Number (opt, val);
+		else if (strcmp (opt, "--sample-window") == 0)
+			windowFraction = Number (opt, val);
+		else if (strcmp (opt, "--sample-windows") == 0)
+			windowCount = (int) Number (opt, val);
+		else if (strcmp (opt, "--death-schedule") == 0)
+			{
+			char	*copy = strdup (val), *tok, *save = NULL, *colon;
+
+			for (tok = strtok_r (copy, ",", &save); tok != NULL; tok = strtok_r (NULL, ",", &save))
+				{
+				colon = strchr (tok, ':');
+				if (colon == NULL || schedN >= MAX_SCHED)
+					Fail ("--death-schedule is size:death pairs separated by commas, like 0:0.1,1000:0.45 (at most 64)%s", "");
+				*colon = '\0';
+				schedSize[schedN] = Number (opt, tok);
+				schedDeath[schedN] = Number (opt, colon + 1);
+				schedN++;
+				}
+			free (copy);
+			if (schedN == 0)
+				Fail ("--death-schedule needs size:death pairs%s", "");
+			}
 		else if (strcmp (opt, "--size") == 0)
 			stopSize = Number (opt, val);
 		else if (strcmp (opt, "--time") == 0)
@@ -348,8 +468,8 @@ static void ReadOptions (int argc, char **argv)
 		Fail ("--birth is needed (the birth rate per generation, greater than 0)%s", "");
 	if (deathRate < 0.0)
 		Fail ("--death cannot be negative%s", "");
-	if ((stopSize > 0.0) == (stopTime > 0.0))
-		Fail ("exactly one of --size (cells) and --time (generations) is needed%s", "");
+	if ((stopSize > 0.0) + (stopTime > 0.0) + (plateauAfter >= 0.0) != 1)
+		Fail ("exactly one of --size (cells), --time (generations) and --sample-after-plateau is needed%s", "");
 	if (stopSize > 0.0 && (stopSize < 2.0 || stopSize > 1e15))
 		Fail ("--size is between 2 and 1e15 cells%s", "");
 	if (sampleSize < 2)
@@ -389,6 +509,8 @@ static void ReadOptions (int argc, char **argv)
 	if (driverRate > 0.0 && driverOnGrowth && !(birthRate > deathRate))
 		Fail ("--driver-acts-on growth needs a tumor that grows (--birth greater than --death); use --driver-acts-on birth%s", "");
 	presetN = nTime;
+	if (carryK != 0.0 || plateauAfter >= 0.0 || schedN > 0 || windowFraction != 1.0 || windowCount != 1)
+		CheckScenarios ();
 	if (!(driverEffect > -1.0) && presetN == 0 && driverRate == 0.0)
 		{
 		neutralNotice = 1;
@@ -718,7 +840,7 @@ static void Schedule (long i, double t)
 /* one tumor, from one cell until the size or the time; returns 1 if the tumor survives to the end with enough cells, 0 if it has to be simulated again */
 static int GrowTumor (double *endTime)
 	{
-	double	t = 0.0, rate, r, bk;
+	double	t = 0.0, rate, r, bk, dk, tStop;
 	long	i, n;
 	int		k, nextPreset = 0, j;
 
@@ -729,6 +851,11 @@ static int GrowTumor (double *endTime)
 	heapN = 0;
 	bMax = birthRate;
 	dMax = deathRate;
+	for (j=0; j<schedN; j++)
+		if (schedDeath[j] > dMax)
+			dMax = schedDeath[j];
+	tStop = stopTime;
+	plateauTime = -1.0;
 	GrowNodes ();
 	GrowAlive ();
 	nodeParent[0] = -1;
@@ -816,24 +943,45 @@ static int GrowTumor (double *endTime)
 			nextPreset++;
 			continue;
 			}
-		if (stopTime > 0.0 && t >= stopTime)
+		if (tStop > 0.0 && t >= tStop)
 			{
-			t = stopTime;
+			t = tStop;
 			break;
 			}
 		i = (long) (Uniform () * (double) numAlive);
 		k = cellClone[i];
 		bk = birthRate * cloneRate[k];
+		if (carryK > 0.0)			/* logistic growth: the birth rate falls with the size of the tumor */
+			{
+			bk *= 1.0 - (double) numAlive / carryK;
+			if (bk < 0.0)
+				bk = 0.0;
+			}
+		dk = cloneDeath[k];
+		if (schedN > 0)				/* the death rate by steps of the size of the tumor */
+			{
+			dk = deathRate;
+			for (j=0; j<schedN; j++)
+				if ((double) numAlive >= schedSize[j])
+					dk = schedDeath[j];
+			}
 		r = Uniform () * rate;
 		if (r < bk)					/* division */
 			{
 			Division (i, t);
 			if (stopSize > 0.0 && (double) numAlive >= stopSize)
 				break;
+			if (plateauAfter >= 0.0 && plateauTime < 0.0 && (double) numAlive >= 0.9 * carryK * (1.0 - deathRate / birthRate))
+				{
+				plateauTime = t;			/* 0.9 of the plateau reached: the sample is taken plateauAfter generations later */
+				if (plateauAfter == 0.0)
+					break;
+				tStop = t + plateauAfter;
+				}
 			if ((double) numAlive > MAX_CELLS)
 				Fail ("the tumor has more than 5e7 cells (every division is kept in memory): lower --time or the growth rate%s", "");
 			}
-		else if (r < bk + cloneDeath[k])		/* death */
+		else if (r < bk + dk)			/* death */
 			{
 			Death (i);
 			if (numAlive == 0)
@@ -885,6 +1033,103 @@ static void WriteNewick (FILE *fp, int node, int parentKept)
 	}
 
 /* samples the cells, finds the tree of the sample inside the tree of divisions and writes it; returns the time to the MRCA and the sampled cells of every clone */
+/* sampling in a window: the alive cells in the order of the leaves of the tree of divisions (a depth first walk), and sampleSize / windowCount of them
+   chosen at random in each of windowCount windows of contiguous cells with a fraction windowFraction of the tumor, at random places that do not overlap */
+static int Windowing (void)
+	{
+	return windowFraction < 1.0 || windowCount > 1;
+	}
+
+static void ChooseStarts (long N, long m, long *start)
+	{
+	int		w, j, tries, ok;
+	long	a;
+
+	if ((double) m * windowCount > (double) N)
+		Fail ("the windows do not fit in the tumor (windows x fraction above 1 once rounded to cells)%s", "");
+	for (w=0, tries=0; w<windowCount; )
+		{
+		a = (long) (Uniform () * (double) (N - m + 1));
+		for (j=0, ok=1; j<w; j++)
+			if (labs (a - start[j]) < m)
+				ok = 0;
+		if (ok)
+			start[w++] = a;
+		else if (++tries > 100000)
+			Fail ("cannot place the windows without overlap: lower --sample-windows or --sample-window%s", "");
+		}
+	for (w=1; w<windowCount; w++)			/* in order */
+		for (j=w; j>0 && start[j] < start[j-1]; j--)
+			{
+			a = start[j]; start[j] = start[j-1]; start[j-1] = a;
+			}
+	}
+
+static void ChooseWindowCells (long *out)
+	{
+	long	n = numNodes, N = numAlive, cnt = 0, *order, m, *start, lo, r, tmp, sj, i, got = 0;
+	int32_t	*kid0, *kid1, *aliveOf, *stack, v;
+	long	cap = 1024, top = 0;
+	int		w;
+
+	kid0 = (int32_t*) Checked (malloc (n * sizeof (int32_t)));
+	kid1 = (int32_t*) Checked (malloc (n * sizeof (int32_t)));
+	aliveOf = (int32_t*) Checked (malloc (n * sizeof (int32_t)));
+	for (i=0; i<n; i++)
+		kid0[i] = kid1[i] = aliveOf[i] = -1;
+	for (i=1; i<n; i++)
+		{
+		if (kid0[nodeParent[i]] < 0)
+			kid0[nodeParent[i]] = (int32_t) i;
+		else
+			kid1[nodeParent[i]] = (int32_t) i;
+		}
+	for (i=0; i<N; i++)
+		aliveOf[cellNode[i]] = (int32_t) i;
+	order = (long*) Checked (malloc (N * sizeof (long)));
+	stack = (int32_t*) Checked (malloc (cap * sizeof (int32_t)));
+	stack[top++] = 0;
+	while (top > 0)
+		{
+		v = stack[--top];
+		if (aliveOf[v] >= 0)
+			{
+			order[cnt++] = aliveOf[v];
+			continue;
+			}
+		if (top + 2 > cap)
+			{
+			cap *= 2;
+			stack = (int32_t*) Checked (realloc (stack, cap * sizeof (int32_t)));
+			}
+		if (kid1[v] >= 0)
+			stack[top++] = kid1[v];
+		if (kid0[v] >= 0)
+			stack[top++] = kid0[v];
+		}
+	if (cnt != N)
+		Fail ("internal error: the leaves of the tree are not the alive cells%s", "");
+	m = (long) ceil (windowFraction * (double) N);
+	if (m < (sampleSize + windowCount - 1) / windowCount)
+		m = (sampleSize + windowCount - 1) / windowCount;
+	if (m > N)
+		m = N;
+	start = (long*) Checked (calloc (windowCount, sizeof (long)));
+	ChooseStarts (N, m, start);
+	for (w=0; w<windowCount; w++)
+		{
+		lo = start[w];
+		sj = sampleSize / windowCount + (w < sampleSize % windowCount);
+		for (i=0; i<sj; i++)			/* partial shuffle inside the window */
+			{
+			r = lo + i + (long) (Uniform () * (double) (m - i));
+			tmp = order[r]; order[r] = order[lo+i]; order[lo+i] = tmp;
+			out[got++] = order[lo+i];
+			}
+		}
+	free (kid0); free (kid1); free (aliveOf); free (order); free (stack); free (start);
+	}
+
 static double SampleAndWriteTree (FILE *fpTrees, FILE *fpClones, int rep, int *sampledClones)
 	{
 	long	i, j, n = numNodes, *pick;
@@ -905,12 +1150,19 @@ static double SampleAndWriteTree (FILE *fpTrees, FILE *fpClones, int rep, int *s
 		sKid0[i] = sKid1[i] = -1;
 	for (i=0; i<numAlive; i++)
 		pick[i] = i;
+	if (Windowing ())
+		ChooseWindowCells (pick);
 	for (i=0; i<sampleSize; i++)		/* a random sample without replacement (partial shuffle) */
 		{
-		j = i + (long) (Uniform () * (double) (numAlive - i));
-		v = (int) pick[j];
-		pick[j] = pick[i];
-		pick[i] = v;
+		if (Windowing ())
+			v = (int) pick[i];
+		else
+			{
+			j = i + (long) (Uniform () * (double) (numAlive - i));
+			v = (int) pick[j];
+			pick[j] = pick[i];
+			pick[i] = v;
+			}
 		sLeaf[cellNode[v]] = 1;
 		sCount[cellNode[v]] = 1;
 		leafOfNode[cellNode[v]] = (int32_t) (i + 1);
@@ -990,10 +1242,11 @@ static double SampleAndWriteTree (FILE *fpTrees, FILE *fpClones, int rep, int *s
 /* can the tree of the sample be drawn without simulating the tumor? */
 static int FastOK (void)
 	{
-	int		ok = (driverRate == 0.0 && presetN == 0 && !mutatorsOn && cycleShape == 1.0 && birthRate > deathRate && sampleSize >= 2);
+	int		ok = (driverRate == 0.0 && presetN == 0 && !mutatorsOn && cycleShape == 1.0 && birthRate > deathRate && sampleSize >= 2
+				&& carryK == 0.0 && schedN == 0 && !(Windowing () && stopTime > 0.0));
 
 	if (treeMethod == 2 && !ok)
-		Fail ("--tree-method reconstructed needs a neutral tumor that grows: no drivers, no clones, no hypermutators, --cycle-shape 1 and --birth greater than --death%s", "");
+		Fail ("--tree-method reconstructed needs a neutral tumor that grows: no drivers, no clones, no hypermutators, --cycle-shape 1, --birth greater than --death, no --carrying-capacity or --death-schedule, and with --sample-window the size (--size) and not the time%s", "");
 	return treeMethod != 1 && ok;
 	}
 
@@ -1107,11 +1360,37 @@ static void HiddenRecords (int tip, long L, double xtop)
 	}
 
 /* one replicate without simulating the tumor */
+/* Floyd's sample of kk of the len positions from lo, kept in order */
+static void FloydSample (long lo, long len, long kk, long *pos)
+	{
+	long	count, cell, r, a, b, mid;
+
+	for (count=0, cell=len-kk; cell<len; cell++)
+		{
+		r = (long) (Uniform () * (double) (cell + 1));
+		a = 0;
+		b = count;
+		while (a < b)
+			{
+			mid = (a + b) / 2;
+			if (pos[mid] < lo + r)
+				a = mid + 1;
+			else
+				b = mid;
+			}
+		if (a < count && pos[a] == lo + r)			/* taken: the largest position is added */
+			a = count, r = cell;
+		memmove (pos + a + 1, pos + a, (size_t) (count - a) * sizeof (long));
+		pos[a] = lo + r;
+		count++;
+		}
+	}
+
 static void FastTree (FILE *fpTrees, FILE *fpClones, FILE *fpDrivers, FILE *fpSummary, int rep, int attempts)
 	{
 	int		k = sampleSize, i, j, top, *stack, *left, *right, root, m, tmp;
 	double	T, N = -1.0, g = birthRate - deathRate, b = birthRate, F1T, oneMinusA, a, y, c, w, v, u, *x, A, B, tau1, tau2, mean, rootDepth;
-	long	*pos = NULL, count, cell;
+	long	*pos = NULL;
 
 	if (stopSize > 0.0)
 		{
@@ -1140,24 +1419,24 @@ static void FastTree (FILE *fpTrees, FILE *fpClones, FILE *fpDrivers, FILE *fpSu
 		{
 		y = (double) k / N;
 		pos = (long*) Checked (calloc (k, sizeof (long)));
-		for (count=0, cell=(long) N - k; cell<(long) N; cell++)		/* Floyd's sample of k of the N positions, kept in order */
+		if (Windowing ())
 			{
-			long	r = (long) (Uniform () * (double) (cell + 1)), lo = 0, hi = count, mid;
+			long	mm = (long) ceil (windowFraction * N), *start = (long*) Checked (calloc (windowCount, sizeof (long))), off = 0, sj;
+			int		wi;
 
-			while (lo < hi)
+			if (mm < (k + windowCount - 1) / windowCount)
+				mm = (k + windowCount - 1) / windowCount;
+			ChooseStarts ((long) N, mm, start);
+			for (wi=0; wi<windowCount; wi++)
 				{
-				mid = (lo + hi) / 2;
-				if (pos[mid] < r)
-					lo = mid + 1;
-				else
-					hi = mid;
+				sj = k / windowCount + (wi < k % windowCount);
+				FloydSample (start[wi], mm, sj, pos + off);
+				off += sj;
 				}
-			if (lo < count && pos[lo] == r)			/* taken: the largest position is added */
-				lo = count, r = cell;
-			memmove (pos + lo + 1, pos + lo, (size_t) (count - lo) * sizeof (long));
-			pos[lo] = r;
-			count++;
+			free (start);
 			}
+		else
+			FloydSample (0, (long) N, k, pos);
 		for (i=0; i<k-1; i++)
 			{
 			double	gap = (double) (pos[i+1] - pos[i]), u1 = pow (Uniform (), 1.0 / gap);	/* maximum of gap depths: the distribution function to the power gap */
@@ -1261,9 +1540,9 @@ static void FastTree (FILE *fpTrees, FILE *fpClones, FILE *fpDrivers, FILE *fpSu
 	else
 		fprintf (fpDrivers, "%d\t0\t-1\t0\t0\t1\tNA\t%d\t%.6g\n", rep, k, deathRate);
 	if (N >= 0.0)
-		fprintf (fpSummary, "%d\t%d\t%.6g\t%.0f\t1\t0\t%.6g\n", rep, attempts, T, N, rootDepth);
+		fprintf (fpSummary, "%d\t%d\t%.6g\t%.0f\t1\t0\t%.6g\tNA\t%s\n", rep, attempts, T, N, rootDepth, scenarioText);
 	else
-		fprintf (fpSummary, "%d\t%d\t%.6g\tNA\t1\t0\t%.6g\n", rep, attempts, T, rootDepth);
+		fprintf (fpSummary, "%d\t%d\t%.6g\tNA\t1\t0\t%.6g\tNA\t%s\n", rep, attempts, T, rootDepth, scenarioText);
 	free (stack); free (left); free (right); free (fKid0); free (fKid1); free (fDepth); free (fHidden); free (fLeafLabel); free (x);
 	}
 
@@ -1298,7 +1577,10 @@ static long RunReplicate (int rep, FILE *fpTrees, FILE *fpClones, FILE *fpDriver
 			fprintf (fpDrivers, "%d\t%d\t%d\t%d\t%.6g\t%.6g\t%ld\t%d\t%.6g\n", rep, i, cloneParent[i], cloneDepth[i], cloneTime[i], cloneRate[i], cloneAlive[i], sampledClones[i], cloneDeath[i]);
 		}
 	mean = t - tmrca;
-	fprintf (fpSummary, "%d\t%d\t%.6g\t%ld\t%ld\t%d\t%.6g\n", rep, attempts + 1, t, numAlive, numClones, drivers, mean);
+	if (plateauTime >= 0.0)
+		fprintf (fpSummary, "%d\t%d\t%.6g\t%ld\t%ld\t%d\t%.6g\t%.6g\t%s\n", rep, attempts + 1, t, numAlive, numClones, drivers, mean, plateauTime, scenarioText);
+	else
+		fprintf (fpSummary, "%d\t%d\t%.6g\t%ld\t%ld\t%d\t%.6g\tNA\t%s\n", rep, attempts + 1, t, numAlive, numClones, drivers, mean, scenarioText);
 	free (sampledClones);
 	return attempts + 1;
 	}
@@ -1352,7 +1634,7 @@ int main (int argc, char **argv)
 	fclose (fpLog);
 	fprintf (fp[1], "replicate\tcell\tclone\tdrivers\tbirth_rate_relative\tmutation_factor\n");
 	fprintf (fp[2], "replicate\tclone\tparent_clone\tdrivers\ttime\tbirth_rate_relative\tcells_at_end\tcells_sampled\tdeath_rate\n");
-	fprintf (fp[3], "replicate\tattempts\ttime\tcells\tclones\tmax_drivers\ttmrca\n");
+	fprintf (fp[3], "replicate\tattempts\ttime\tcells\tclones\tmax_drivers\ttmrca\tplateau_time\tscenario\n");
 	if (jobs == 1)
 		{
 		for (rep=1; rep<=replicates; rep++)
