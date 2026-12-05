@@ -2,6 +2,9 @@
 
 Every release has its own file with all the details (`docs/CHANGES-X.Y.Z.md`); this page lists them, newest first. The README has a short summary of each series.
 
+## 2.8.0
+New program `cellforward` (the tumor simulated forward in time: birth and death, random drivers, clones, hypermutators, gamma cell cycle, parallel replicates, direct sampling of the genealogy) that gives trees to CellCoal; scenarios without selection (logistic growth, death schedule, window sampling); `--clones` (clones of different fitness) and several trees in a tree file; `--vcf-fields`, `--keep-true-sites`; low-pass `-C`; `--wga` presets and `data/wga`; `tools/seq_summary.py`; GPL-3.0-or-later. See CHANGES-2.8.0.
+
 ## 2.7.4
 Targeted sequencing in the reads mode (`--targets`, `--off-target`): scWES, panels and chosen fragments of a real chromosome. See CHANGES-2.7.4.
 
