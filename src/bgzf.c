@@ -11,6 +11,7 @@
 /* ---------- BGZF writer ---------- */
 
 static uint32_t crcTable[256];
+static uint32_t crcSlice[8][256];	/* slicing-by-8: eight bytes per step, same result as the byte by byte table */
 void CrcInit (void)
 	{
 	uint32_t c, i, k;
@@ -21,7 +22,11 @@ void CrcInit (void)
 		for (k=0; k<8; k++)
 			c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1;
 		crcTable[i] = c;
+		crcSlice[0][i] = c;
 		}
+	for (i=0; i<256; i++)
+		for (k=1; k<8; k++)
+			crcSlice[k][i] = (crcSlice[k-1][i] >> 8) ^ crcTable[crcSlice[k-1][i] & 0xFF];
 	}
 
 uint32_t Crc32 (const unsigned char *d, size_t n)
@@ -32,7 +37,14 @@ uint32_t Crc32 (const unsigned char *d, size_t n)
 	uint32_t c = 0xFFFFFFFFu;
 	size_t i;
 
-	for (i=0; i<n; i++)
+	for (i=0; i+8<=n; i+=8)
+		{
+		uint32_t	lo = c ^ ((uint32_t) d[i] | ((uint32_t) d[i+1] << 8) | ((uint32_t) d[i+2] << 16) | ((uint32_t) d[i+3] << 24));
+
+		c = crcSlice[7][lo & 0xFF] ^ crcSlice[6][(lo >> 8) & 0xFF] ^ crcSlice[5][(lo >> 16) & 0xFF] ^ crcSlice[4][lo >> 24]
+			^ crcSlice[3][d[i+4]] ^ crcSlice[2][d[i+5]] ^ crcSlice[1][d[i+6]] ^ crcSlice[0][d[i+7]];
+		}
+	for ( ; i<n; i++)
 		c = crcTable[(c ^ d[i]) & 0xFF] ^ (c >> 8);
 	return c ^ 0xFFFFFFFFu;
 #endif

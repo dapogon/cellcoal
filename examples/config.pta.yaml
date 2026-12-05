@@ -9,8 +9,8 @@ population_size: 10000
 mutation_rate: 1e-7
 coverage: 30
 coverage_dispersion_cells: 5   # gamma shape: the smaller, the more variation between cells
-gain_sd: 0.2
-gain_len: 20000
+gain_sd: 0.55    # PTA, from the uniformity of 10 real PTA cells of NA12878 (data/wga/pta_uniformity.md)
+gain_len: 180000
 ado: 0.05
 amplification_error: [0.01, 0.002, 0]
 sequencing_error: 0.001
