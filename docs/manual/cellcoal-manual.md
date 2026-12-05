@@ -887,6 +887,16 @@ Almost all the false sites left with M=2 have exactly 2 alternative reads and a 
 
 The summary table has `singleton_sites` and `singleton_recall`, so that the loss of singletons can be checked for any setting.
 
+**`--keep-true-sites`: all the true sites in the VCF.** With a filter (`--min-alt-reads`, `--min-alt-vaf`) the VCF has a **selected** set of the true mutations, and the selection is not neutral: a mutation of one cell is written only if that cell itself has enough reads of the alternative allele, whereas a mutation shared by several cells is written if one of them has. The carriers of private mutations in the VCF then show more reads of the alternative allele than those of shared mutations, and the difference is not a property of the age of the mutation but of the filter (see the table below). A model of the reads fitted to the carriers of the VCF is biased unless it uses only mutations of 3 or more cells, or this option is given. `--keep-true-sites` also writes every site where some tumor cell truly carries an alternative allele (the true genotype before dropout and errors); those that no cell calls have `nocall` in the FILTER column (`PASS` otherwise), the true allele in the ALT column and the observed reads in the cells. The sites that were already written are the same, with the same columns, so a benchmark that wants the filtered VCF only has to keep `FILTER == PASS` (or `s50`), and one that wants the truth or unbiased reads uses all the rows. The mutations that only the healthy outgroup cell carries are not added. Example (40 cells, 200 kb, `-C5`, ADO 0.1, `--min-alt-reads 3`, mutations of a single tumor cell):
+
+| Sites written | Sites | Mean reads of the carrier | Reads of the alternative allele / depth |
+|---|---|---|---|
+| `PASS` (called by the carrier itself) | 2,380 | 6.25 | 0.617 |
+| `nocall` (added by `--keep-true-sites`) | 3,013 | 3.61 | 0.336 |
+| both (all the true singletons) | 5,393 | 4.8 | 0.498 |
+
+The mutations shared by 3 or more cells have 0.503 in all cases.
+
 # 6. Arguments
 
 The options are grouped as in `cellcoal --help`. Every option has a single-letter or long name (`-C10`, `--bam`) and can also be given inside a group (`--depth mean=10`, `--reads bam`) or as a key of a configuration file (section 6.11.2); the three forms give identical results. Parameter files (`-F`) use the letters.

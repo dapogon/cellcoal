@@ -964,6 +964,14 @@ int MLCountsAtSite (int j)
 		if (supported == NO)
 			numAltAllelesInCalls = 0;
 		}
+	allSites[j].keptByTruth = NO;
+	if (numAltAllelesInCalls == 0 && keepTrueSites != 0 && allSites[j].trueAltMask != 0)
+		{
+		/* --keep-true-sites: a true mutation that no cell calls (filters, dropout, no reads) is written too */
+		allSites[j].isSNV = YES;
+		allSites[j].keptByTruth = YES;
+		return YES;
+		}
 	if (numAltAllelesInCalls > 0)
 		{
 		allSites[j].isSNV = YES;

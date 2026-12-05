@@ -1977,6 +1977,38 @@ printf 'replicates: 1\ncells: 4\nsites: 20000\npopulation_size: 1000\nmutation_r
 "$BIN" --help 2>&1 | grep -q -- "--wga" && bad "--wga must stay hidden in --help" || ok "--wga is not shown in --help"
 cd "$ROOT"
 
+echo "2g71. --keep-true-sites: the VCF also has the true sites that no cell calls"
+cd "$TMP" && mkdir -p kt && cd kt
+"$BIN" -n1 -s20 -l20000 -e1000 -u1e-6 -C4 -D0.1 -A0.01 0.002 0 --min-alt-reads 3 -Y -#5 -oka >/dev/null 2>&1
+"$BIN" -n1 -s20 -l20000 -e1000 -u1e-6 -C4 -D0.1 -A0.01 0.002 0 --min-alt-reads 3 --keep-true-sites -Y -#5 -okb >/dev/null 2>&1
+python3 - <<'P' && ok "--keep-true-sites: every site that varies among the tumor cells is in the VCF (FILTER nocall when no cell calls it, true allele in ALT); the called sites are the same as without the option" || bad "--keep-true-sites"
+def vcf(f):
+    d = {}
+    for l in open(f):
+        if l[0].isdigit() and l.count("\t") > 8:
+            q = l.split("\t", 8)
+            d[int(q[1]) - 1] = q
+    return d
+def hap(f):
+    h = {}
+    for l in open(f):
+        q = l.split()
+        if len(q) == 2 and q[0].startswith("cell"):
+            h[q[0]] = q[1]
+    return h
+a, b = vcf("ka/vcf"), vcf("kb/vcf")
+h = hap("kb/true_hap")
+cells = sorted({k[:-1] for k in h})
+L = len(h[cells[0] + "m"])
+var = [x for x in range(L) if len({h[c + s][x] for c in cells for s in "mp"}) > 1]
+assert len(var) > 50
+assert all(x in b for x in var), "a true site is missing"
+assert sum(1 for x in var if x not in a) > 5, "the filter should have removed some true sites"
+assert set(a) <= set(b) and all(a[x][6] == b[x][6] and a[x][4] == b[x][4] for x in a), "the called sites changed"
+nc = [x for x in b if b[x][6] == "nocall"]
+assert nc and all(x not in a for x in nc)
+assert all(b[x][4] != "." for x in nc), "nocall sites have no ALT"
+P
 echo "2g70. --vcf-fields: a reduced VCF with only the FORMAT fields asked"
 cd "$TMP" && mkdir -p vf && cd vf
 "$BIN" -n1 -s10 -l5000 -e1000 -u1e-6 -C10 -D0.1 -A0.05 0.01 0 -#3 -ovfa >/dev/null 2>&1

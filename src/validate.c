@@ -66,6 +66,7 @@ void CheckModeOptions (void)
 		{"--fast", fastMode != 0, 1},
 		{"--min-alt-reads", minAltReads > 0, 1},
 		{"--min-alt-vaf", minAltVaf > 0.0, 1},
+		{"--keep-true-sites", keepTrueSites != 0, 1},
 		{"--coverage", coverageWindow > 0, 1},
 		{"-8, -9, -0, -Z, -z, --bcf (outputs of read counts)", doPrintCATG == YES || doPrintPILEUP == YES || doPrintBulk == YES || doBCF == YES || doZipVCF == YES, 1},
 		{NULL, 0, 0}

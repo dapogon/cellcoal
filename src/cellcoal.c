@@ -367,6 +367,22 @@ static void SimulateGenomes (int dataSetNum, long int *seed)
 	if (lossRate > 0 || gainRate > 0)
 		snvsLostBySegments = (numPlannedSNV > numSNVs) ? numPlannedSNV - numSNVs : 0;		/* the mutations that were applied and are no longer variable: they were lost with a segment */
 
+	/* --keep-true-sites: the true alternate alleles of every site, before dropout and errors */
+	if (keepTrueSites != 0)
+		for (j=0; j<numSites; j++)
+			{
+			int h, a, mask = 0;
+
+			for (i=0; i<numCells; i++)
+				for (h=0; h<2; h++)
+					{
+					a = GetG (h == 0 ? MATERNAL : PATERNAL, i, j);
+					if (a >= A && a <= T && a != allSites[j].referenceAllele)
+						mask |= 1 << a;
+					}
+			allSites[j].trueAltMask = mask;
+			}
+
 	/* copy true genotypes before doing ADO but after CNLOH and deletion */
 	if (NEED_CELL_SITES && streamMode == NO)
 		for (i=0; i<numCells+1; i++)

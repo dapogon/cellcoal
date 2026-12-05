@@ -91,6 +91,8 @@ typedef struct tnode
 typedef struct
     {
     int		isSNV, isSNP, isVariant;
+    int		trueAltMask;		/* --keep-true-sites: bit a set when a tumor cell truly carries the allele a (not the reference) */
+    int		keptByTruth;		/* --keep-true-sites: a true mutation that no cell calls, written anyway (FILTER nocall) */
 	int		numMutations, numMutationsMaternal, numMutationsPaternal;
     int     numDeletions, numDeletionsMaternal, numDeletionsPaternal;
     int     numCNLOH, numCNLOHmaternal, numCNLOHpaternal;

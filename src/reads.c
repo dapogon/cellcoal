@@ -101,6 +101,15 @@ static void TotalReadCountsAtSite (int j)
 		allSites[j].alternateAlleles[numAltAlleles++] = G;
 	if (countReadsT > 0 && allSites[j].referenceAllele != T)
 		allSites[j].alternateAlleles[numAltAlleles++] = T;
+	if (numAltAlleles == 0 && keepTrueSites != 0 && allSites[j].trueAltMask != 0)
+		{
+		/* --keep-true-sites: no read shows an alternate allele; the ALT column has the true allele(s) of the tumor cells */
+		int		a;
+
+		for (a=A; a<=T; a++)
+			if (allSites[j].trueAltMask & (1 << a))
+				allSites[j].alternateAlleles[numAltAlleles++] = a;
+		}
 	allSites[j].numAltAlleles = numAltAlleles;
 			
 	allSites[j].readCountA = countReadsA;

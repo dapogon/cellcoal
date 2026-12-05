@@ -101,6 +101,7 @@ static const GroupKey groupKeys[] =
 
 	{"call-filter", "reads",      'S', "--min-alt-reads", "a site is written only if a cell has a non-reference call with at least this many reads of the allele"},
 	{"call-filter", "vaf",        'S', "--min-alt-vaf", "... and at least this fraction of the reads of that cell"},
+	{"call-filter", "true-sites", 'F', "--keep-true-sites", "also write the sites with a true somatic mutation that no cell calls (FILTER nocall, ALT the true allele), so that the VCF has all the true sites whatever the filters"},
 	{"call-filter", "pooled-vaf", 'L', "-M", "minimum pooled VAF of the sites listed in the VCF"},
 
 	{"reads", "bam",        'F', "--bam", "write BAM files (and indexes) of the amplified cells"},

@@ -554,7 +554,9 @@ static void VCFSiteLine (FILE *fp, int j)
 	fprintf (fp, "\t.");
 
 	/* VFC: FILTER */
-	if (allSites[j].countACGT < allSites[j].countN)  /* if less than half of the samples have missing data */
+	if (allSites[j].keptByTruth == YES)  /* --keep-true-sites: a true mutation that no cell calls */
+		fprintf (fp, "\tnocall");
+	else if (allSites[j].countACGT < allSites[j].countN)  /* if less than half of the samples have missing data */
 		fprintf (fp, "\ts50");
 	else
 		fprintf (fp, "\tPASS");
@@ -626,6 +628,8 @@ static void PrintVCFHeader (FILE *fp)
 	if (blocksOn && germFlag != NULL)
 		fprintf (fp,"\n##INFO=<ID=GERMLINE,Number=0,Type=Flag,Description=\"Germline SNV of --germline-vcf or --germline-pop\">");
 	fprintf (fp,"\n##FILTER=<ID=s50,Description=\"Less than half of samples have data\">");
+	if (keepTrueSites != 0)
+		fprintf (fp,"\n##FILTER=<ID=nocall,Description=\"True somatic mutation that no cell calls (written by --keep-true-sites)\">");
 	if (VCFHAS(VCF_GT))
 		fprintf (fp,"\n##FORMAT=<ID=GT,Number=1,Type=String,Description=\"Called ML genotype\">");
 	if (VCFHAS(VCF_DP))
