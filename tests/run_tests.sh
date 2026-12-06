@@ -2042,6 +2042,46 @@ P
 "$BIN" -n1 -s6 -l1000 -e1000 -u1e-6 -C10 -#3 --vcf-fields GT:XX >VF1.txt 2>&1; [ $? -ne 0 ] && grep -q "XX is not a field" VF1.txt && ok "--vcf-fields with an unknown field is refused" || bad "--vcf-fields XX"
 "$BIN" -n1 -s6 -l1000 -e1000 -u1e-6 -#3 --vcf-fields GT >VF2.txt 2>&1; [ $? -ne 0 ] && grep -q "needs read counts" VF2.txt && ok "--vcf-fields needs read counts (-C)" || bad "--vcf-fields without -C"
 "$BIN" -n1 -s6 -l1000 -e1000 -u1e-6 -C10 -#3 --output vcf-fields=GT:AD -ovfc >/dev/null 2>&1; grep -v "^#" vfc/vcf | awk -F'\t' 'NF>9{print $9; exit}' | grep -qx "GT:AD" && ok "--output vcf-fields=GT:AD (group form)" || bad "--output vcf-fields"
+echo "2g72. -c germline SNPs: flag GERMLINE, heterozygous in every cell, dropout in segments, kept by --keep-true-sites"
+cd "$TMP" && mkdir -p gm && cd gm
+G="-n1 -s20 -l200000 -u1e-8 -e10000 -b1 -c1e-3 -D0.3 --ado-block 20000 -C10 -E0.001 -4 -#5"
+"$BIN" $G -ogm1 >/dev/null 2>&1
+"$BIN" $G --min-alt-reads 8 -ogm2 >/dev/null 2>&1
+"$BIN" $G --min-alt-reads 8 --keep-true-sites -ogm3 >/dev/null 2>&1
+python3 - <<'P' && ok "-c: GERMLINE flag, het in all cells, segments of dropout, --keep-true-sites keeps all" || bad "-c germline content"
+def read(f):
+    hdr, rows, cols = [], [], None
+    for l in open(f):
+        if l.startswith("##"):
+            hdr.append(l)
+        elif l.startswith("#CHROM"):
+            cols = l.rstrip("\n").split("\t")
+        elif cols and l.count("\t") > 8:
+            rows.append(l.rstrip("\n").split("\t"))
+    return hdr, cols, rows
+h1, c1, r1 = read("gm1/vcf")
+g1 = [r for r in r1 if ";GERMLINE" in r[7]]
+assert any("ID=GERMLINE" in x for x in h1)
+assert not any(";GERMLINE" in r[7] and ";SOMATIC" in r[7] for r in r1)
+assert 150 < len(g1) < 280, len(g1)
+fm = g1[0][8].split(":"); igt, itg = fm.index("GT"), fm.index("TG")
+cells = range(9, len(c1) - 1)
+hom = tr = n = 0
+for c in cells:
+    seq = []
+    for r in g1:
+        f = r[c].split(":")
+        a, b = f[itg].split("|")
+        assert a != b, f[itg]				# heterozygous in every cell before dropout
+        seq.append(f[igt][0] == f[igt][2])
+    hom += sum(seq); n += len(seq)
+    tr += sum(seq[i] != seq[i + 1] for i in range(len(seq) - 1))
+assert 0.2 < hom / n < 0.5, hom / n			# about 1-(1-a)^2 of the sites look homozygous
+assert tr < 0.3 * 2 * (hom / n) * (1 - hom / n) * n, (tr, n)		# in segments, not independent
+g3 = [r for r in read("gm3/vcf")[2] if ";GERMLINE" in r[7]]
+g2 = [r for r in read("gm2/vcf")[2] if ";GERMLINE" in r[7]]
+assert len(g2) < len(g1) and len(g3) == len(g1), (len(g1), len(g2), len(g3))
+P
 cd "$ROOT"
 
 [ $fail -eq 0 ] && echo "All tests passed" || echo "Some tests FAILED"

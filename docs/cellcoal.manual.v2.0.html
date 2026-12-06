@@ -1543,7 +1543,29 @@ length). Use <code>--fasta</code> instead.</p>
 genome is the reference with its germline SNPs:</p>
 <ul>
 <li><code>-c RATE</code> adds SNPs at random, at that rate per site
-(with rate 0 the ancestral genome is the reference);</li>
+(with rate 0 the ancestral genome is the reference). Every SNP is
+<strong>heterozygous</strong> (the new base is on a random haplotype of
+the healthy genome), so all the cells inherit it as <code>0|1</code> or
+<code>1|0</code>; the sites carry the flag <code>GERMLINE</code> in the
+INFO field of the VCF (<code>SOMATIC</code> otherwise; before 2.8.1 they
+were flagged <code>SOMATIC</code>), and the field <code>TG</code> gives
+the true genotype of every cell. They go through the same observation
+process as the somatic sites: read counts, sequencing and amplification
+errors and <strong>allelic dropout</strong>, and with
+<code>--ado-block L</code> the dropout comes in contiguous segments, so
+that a cell loses one of the two alleles over a whole region (L = 3000
+for a few kb, 1000000 for a megabase; section 5.4.1) and the
+heterozygous sites of that region look homozygous in that cell, as in
+MDA. For about one SNP per 1 to 2 kb use <code>-c 5e-4</code> to
+<code>-c 1e-3</code> (for example
+<code>-c 1e-3 -D0.3 --ado-block 20000 -C10</code>: of 20 cells and 210
+germline sites, 34% of the cell-site combinations look homozygous, with
+175 changes between the two states along the genome instead of the 1,764
+that independent dropout would give). <code>--min-alt-reads</code> and
+<code>--min-alt-vaf</code> can drop a germline site when the dropout
+hides the alternative allele in every cell;
+<code>--keep-true-sites</code> writes it anyway
+(<code>FILTER nocall</code>);</li>
 <li><code>--germline-vcf FILE</code> puts the real germline SNVs of an
 individual (GT <code>0|1</code>, <code>1|0</code>, <code>1|1</code>)
 into the healthy genome; those sites are flagged <code>GERMLINE</code>
@@ -4492,13 +4514,21 @@ GPL-3.0-or-later</td>
 <td>5.1.5, 5.6</td>
 </tr>
 <tr class="odd">
+<td>2.8.1</td>
+<td><code>-c</code> germline SNPs flagged <code>GERMLINE</code> in the
+VCF (they were <code>SOMATIC</code>); <code>--wga pta</code> calibrated
+with real PTA data (<code>--gain-sd 0.55</code>,
+<code>--gain-len 180000</code>); faster CRC of BAM/BCF</td>
+<td>5.2.1, 5.4.1</td>
+</tr>
+<tr class="even">
 <td>2.6.2</td>
 <td><code>--damage</code> (library damage with orientation bias); reads
 mode in tiles (memory independent of the genome length; the reads of a
 given seed change)</td>
 <td>5.5</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.5</td>
 <td>Copy-number losses and gains interleaved with SNVs, deletions and
 cnLOH; <code>--phase</code>, haplotypes per copy,
@@ -4506,7 +4536,7 @@ cnLOH; <code>--phase</code>, haplotypes per copy,
 build; 2.5.2: README and manual)</td>
 <td>5.2.8, 5.2.9</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.4</td>
 <td>Reads (<code>--bam</code>, <code>--fastq</code>) with duplicates,
 qualities and strand bias; chromosome in blocks, real references,
@@ -4514,13 +4544,13 @@ germline VCF; dropout in segments, amplification gain, signature
 profiles from files; the three modes are explicit</td>
 <td>5.5, 5.3, 5.4.1, 5.4.3, 5.4.4</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.3</td>
 <td>Tumour only (<code>--no-outgroup</code>);
 <code>--min-alt-reads</code> and <code>--min-alt-vaf</code></td>
 <td>5.1.1, 5.6</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.2</td>
 <td><code>--fast</code>, ADO per cell and correlations among the
 parameters of the cells, BCF, <code>--summary</code>,
@@ -4529,14 +4559,14 @@ quickstart, Windows, fuzzing, sanitizers and validation against
 theory</td>
 <td>6.11.4, 5.4.7, 7.1, 8.1</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.1</td>
 <td>Sparse genomes, streamed read counts, bulk read counts,
 <code>-Z</code>, <code>-z</code>, <code>-M</code>, <code>-O</code>,
 <code>-J</code>, modules, configuration files, run record, plots</td>
 <td>4.3, 7.2, 6.11.2</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.0</td>
 <td>Bug fixes, faster, lighter, parallel (OpenMP) read counts</td>
 <td>4.1</td>

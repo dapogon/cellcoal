@@ -582,7 +582,7 @@ static void VCFSiteLine (FILE *fp, int j)
 	}
 
 	/* VFC: INFO : SOMATIC */
-	fprintf (fp, (germFlag != NULL && germFlag[j]) ? ";GERMLINE" : ";SOMATIC");
+	fprintf (fp, ((germFlag != NULL && germFlag[j]) || allSites[j].isSNP == YES) ? ";GERMLINE" : ";SOMATIC");
 	
 	/* VFC: FORMAT */
 	VCFFormatColumn (fp);
@@ -627,9 +627,11 @@ static void PrintVCFHeader (FILE *fp)
 	fprintf (fp,"\n##INFO=<ID=SOMATIC,Number=0,Type=Flag,Description=\"Somatic SNV flag\">");
 	if (blocksOn && germFlag != NULL)
 		fprintf (fp,"\n##INFO=<ID=GERMLINE,Number=0,Type=Flag,Description=\"Germline SNV of --germline-vcf or --germline-pop\">");
+	else if (SNPrate > 0.0)
+		fprintf (fp,"\n##INFO=<ID=GERMLINE,Number=0,Type=Flag,Description=\"Germline SNP of the healthy genome (-c): heterozygous in every cell before dropout\">");
 	fprintf (fp,"\n##FILTER=<ID=s50,Description=\"Less than half of samples have data\">");
 	if (keepTrueSites != 0)
-		fprintf (fp,"\n##FILTER=<ID=nocall,Description=\"True somatic mutation that no cell calls (written by --keep-true-sites)\">");
+		fprintf (fp,"\n##FILTER=<ID=nocall,Description=\"True variant (somatic or germline) that no cell calls (written by --keep-true-sites)\">");
 	if (VCFHAS(VCF_GT))
 		fprintf (fp,"\n##FORMAT=<ID=GT,Number=1,Type=String,Description=\"Called ML genotype\">");
 	if (VCFHAS(VCF_DP))
