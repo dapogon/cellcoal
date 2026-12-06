@@ -1,8 +1,8 @@
 class Cellcoal < Formula
   desc "Coalescent simulator of single-cell NGS data (somatic mutations, ADO, doublets, reads)"
   homepage "https://github.com/dapogon/cellcoal"
-  url "https://github.com/dapogon/cellcoal/archive/refs/tags/v2.8.2.tar.gz"
-  sha256 "85bc140ecc585961765eb2d377325a129c6db384b18fe4a6a3100f2841583e24"
+  url "https://github.com/dapogon/cellcoal/archive/refs/tags/v2.9.0.tar.gz"
+  sha256 "907f0b077ae3bba38e0574e6b156cb843693891dd0f7b13df88d38038ad9ee29"
   license "GPL-3.0-or-later"
 
   depends_on "libomp"
