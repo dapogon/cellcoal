@@ -2235,6 +2235,83 @@ and last sites of the genome have no context and use the matrix
 the errors reproduces the 96-context signature (correlation 1.0 with 10
 cells at 30X, <code>-A0.02 0.0002 0</code>). Without
 <code>--amp-signature</code> the data are unchanged.</p>
+<p><strong>Early artifacts of one haplotype
+(<code>--artifact-rate</code>).</strong> The amplification error
+(<code>-A</code>) puts a small fraction of wrong templates at many
+sites. A PTA artifact that happens early in the amplification is
+different: a <strong>whole haplotype</strong> of the cell has the wrong
+base in a large fraction of its templates at a few sites, and it looks
+like a heterozygous mutation of that cell (VAF about half of the
+fraction, 0.45 for 0.9). These events are opt-in and rare per site:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Option</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>--artifact-rate R</code></td>
+<td>mean number of events per site and cell (both haplotypes together,
+one haplotype per event; for example 1e-6 to 1e-5)</td>
+<td>0 (none)</td>
+</tr>
+<tr class="even">
+<td><code>--artifact-cell-var V</code></td>
+<td>variance of the rate among cells (gamma distributed, mean R)</td>
+<td>0 (the same rate in all the cells)</td>
+</tr>
+<tr class="odd">
+<td><code>--artifact-frac F</code></td>
+<td>mean fraction of the templates of the haplotype that carry the wrong
+base</td>
+<td>0.9</td>
+</tr>
+<tr class="even">
+<td><code>--artifact-frac-var W</code></td>
+<td>variance of that fraction (Beta; below F(1-F)); use
+<code>--artifact-frac 0.5</code> for one of the two strands</td>
+<td>0.01</td>
+</tr>
+</tbody>
+</table>
+<p>The events are independent between cells (never shared) and are not
+mutations: the true genotypes, the genotype likelihoods and
+<code>--keep-true-sites</code> do not know them, so a caller has to tell
+them from real heterozygous mutations. The base is drawn from the
+profile of the amplification errors, that is, from
+<code>--amp-signature</code> (and <code>--wga pta</code> has it: the
+artifacts are then 68% C&gt;T, and the rate of a site depends on its
+context so that the mean over the genome stays R) or from the error
+matrix <code>-X</code> otherwise. They need read counts
+(<code>-C</code>) or reads (<code>--bam</code>, <code>--fastq</code>)
+and work with the two amplification models (<code>-A MEAN VAR 0</code>
+and <code>1</code>); doublet donors, extra copies of a segment and the
+healthy outgroup cell have none. The truth is <code>artifacts.tsv</code>
+in the results folder, one line per event (<code>replicate</code>,
+<code>cell</code>, <code>position</code>, <code>haplotype</code>,
+<code>true_allele</code>, <code>artifact_allele</code>,
+<code>fraction_of_templates</code>); with read counts the sites of the
+VCF where some cell has an event also carry <code>INFO/ARTIFACT</code>,
+and with <code>--artifact-cell-var</code> the rate of every cell is in
+the column <code>artifact_rate</code> of <code>cell_params</code>.
+Without the option the data are unchanged (identical to 2.8.2 for the
+same seed). Example, 25 cells at 30X with germline heterozygous SNPs,
+SBS1 and SBS5 mutations, PTA and one artifact per 200 kb and cell:</p>
+<pre><code>cellcoal -n1 -s25 -l1000000 -e10000 -u1e-7 -b1 -c1e-3 -S2 1 0.4 2 0.6 --signature-file data/signatures/COSMIC_v3.6_SBS1_SBS5_GRCh37.txt \
+         --wga pta -C30 -E0.001 --artifact-rate 5e-6 --artifact-frac 0.9 --artifact-frac-var 0.01 -4</code></pre>
+<p>Checks: with read counts (20 cells, 500 kb, 30X, rate 1e-5,
+<code>--amp-signature pta</code>, fraction 0.9) the 111 events had a
+mean VAF of the artifact base of 0.453 and 74% were C&gt;T or G&gt;A;
+with reads (3 cells, 60 kb, 30X, rate 1e-4) the 18 events had a mean VAF
+of 0.446 in the BAM files (one simulation each).</p>
 <h3 id="sequencing-error">5.4.5 Sequencing error</h3>
 <p>Once the genomes have been amplified, during sequencing, additional
 errors can add to the reads. <strong>Sequencing error (option
@@ -3357,6 +3434,12 @@ amplification errors</strong></p>
 <p>COSMIC-format profile of the errors (section 5.4.4); needs
 <code>-A</code> and read counts. Group
 <code>--amplification signature</code>.</p>
+<p><strong>–artifact-rate R, –artifact-cell-var V, –artifact-frac F,
+–artifact-frac-var W: early PTA artifacts on one haplotype</strong></p>
+<p>Opt-in artifacts that cover a whole haplotype of a cell at a few
+sites (section 5.4.4); need read counts or reads. Group
+<code>--artifacts rate,cell-var,frac,frac-var</code>, for example
+<code>--artifacts rate=5e-6,frac=0.9</code>.</p>
 <p><strong>–gain-sd S, –gain-len L: amplification gain along the
 genome</strong></p>
 <p>Log-standard deviation and mean segment length of the lognormal gain
@@ -3975,8 +4058,9 @@ several numbers. The groups are <code>--tree</code>,
 <code>--mutation</code>, <code>--substitution</code>,
 <code>--ado</code>, <code>--errors</code>, <code>--amplification</code>,
 <code>--depth</code>, <code>--cell-corr</code>,
-<code>--call-filter</code>, <code>--reads</code>,
-<code>--chromosome</code> and <code>--output</code>. For example,
+<code>--call-filter</code>, <code>--artifacts</code>,
+<code>--reads</code>, <code>--chromosome</code> and
+<code>--output</code>. For example,
 <code>--ado cells=0.1:0.001,sites=0.2:0.01 --depth mean=20,cells=0.3 --output snv-genotypes,vcf-gz</code>
 is the same as <code>-P0.1 0.001 -Q0.2 0.01 -C20 -J0.3 -1 -z</code>. The
 single-letter options keep working and give identical results;
@@ -4532,13 +4616,21 @@ SCAN2 built in); <code>--wga pta</code> includes it</td>
 <td>5.4.4</td>
 </tr>
 <tr class="odd">
+<td>2.9.0</td>
+<td><code>--artifact-rate</code> (early PTA artifacts on one haplotype,
+opt-in), with <code>--artifact-cell-var</code>,
+<code>--artifact-frac</code>, <code>--artifact-frac-var</code>;
+<code>artifacts.tsv</code> and <code>INFO/ARTIFACT</code></td>
+<td>5.4.4</td>
+</tr>
+<tr class="even">
 <td>2.6.2</td>
 <td><code>--damage</code> (library damage with orientation bias); reads
 mode in tiles (memory independent of the genome length; the reads of a
 given seed change)</td>
 <td>5.5</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.5</td>
 <td>Copy-number losses and gains interleaved with SNVs, deletions and
 cnLOH; <code>--phase</code>, haplotypes per copy,
@@ -4546,7 +4638,7 @@ cnLOH; <code>--phase</code>, haplotypes per copy,
 build; 2.5.2: README and manual)</td>
 <td>5.2.8, 5.2.9</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.4</td>
 <td>Reads (<code>--bam</code>, <code>--fastq</code>) with duplicates,
 qualities and strand bias; chromosome in blocks, real references,
@@ -4554,13 +4646,13 @@ germline VCF; dropout in segments, amplification gain, signature
 profiles from files; the three modes are explicit</td>
 <td>5.5, 5.3, 5.4.1, 5.4.3, 5.4.4</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.3</td>
 <td>Tumour only (<code>--no-outgroup</code>);
 <code>--min-alt-reads</code> and <code>--min-alt-vaf</code></td>
 <td>5.1.1, 5.6</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.2</td>
 <td><code>--fast</code>, ADO per cell and correlations among the
 parameters of the cells, BCF, <code>--summary</code>,
@@ -4569,14 +4661,14 @@ quickstart, Windows, fuzzing, sanitizers and validation against
 theory</td>
 <td>6.11.4, 5.4.7, 7.1, 8.1</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.1</td>
 <td>Sparse genomes, streamed read counts, bulk read counts,
 <code>-Z</code>, <code>-z</code>, <code>-M</code>, <code>-O</code>,
 <code>-J</code>, modules, configuration files, run record, plots</td>
 <td>4.3, 7.2, 6.11.2</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.0</td>
 <td>Bug fixes, faster, lighter, parallel (OpenMP) read counts</td>
 <td>4.1</td>

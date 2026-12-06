@@ -458,6 +458,7 @@ static void ObserveGenomes (int dataSetNum, long int *seed)
 		}
 	else
 		numSNVs = CountAllelesInObservedGenotypes ();
+	WriteArtifacts (dataSetNum);	/* --artifact-rate: the events of the replicate */
 	}
 
 

@@ -22,6 +22,28 @@ void CheckOptionCombinations (void)
 			exit (-1);
 			}
 		}
+	{
+	int artGiven = ExtraOptionGiven ("--artifact-cell-var") || ExtraOptionGiven ("--artifact-frac") || ExtraOptionGiven ("--artifact-frac-var");
+
+	if (artifactRate < 0.0 || artifactRate >= 1.0 || (artifactRate == 0.0 && (artGiven || ExtraOptionGiven ("--artifact-rate"))))
+		{
+		fprintf (stderr, "\n!!! PARAMETER ERROR: --artifact-rate has to be from 0 to 1 (more than 0 to have artifacts), and --artifact-cell-var, --artifact-frac and --artifact-frac-var need it\n\n");
+		exit (-1);
+		}
+	if (artifactRate > 0.0)
+		{
+		if (doNGS == NO && doBam == NO && doFastq == NO)
+			{
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --artifact-rate needs read counts (-C) or reads (--bam, --fastq)\n\n");
+			exit (-1);
+			}
+		if (artifactCellVar < 0.0 || artifactFrac <= 0.0 || artifactFrac >= 1.0 || artifactFracVar <= 0.0 || artifactFracVar >= artifactFrac * (1.0 - artifactFrac))
+			{
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --artifact-frac has to be between 0 and 1 and --artifact-frac-var between 0 and frac*(1-frac) (for example 0.9 and 0.01); --artifact-cell-var has to be 0 or more\n\n");
+			exit (-1);
+			}
+		}
+	}
 	if (ampCellVar > 0.0 && (meanAmplificationError <= 0.0 || ampCellVar >= meanAmplificationError * (1.0 - meanAmplificationError)))
 		{
 		fprintf (stderr, "\n!!! PARAMETER ERROR: --amp-cell-var needs an amplification error (--amplification error) and a variance < mean*(1-mean) of --amplification error\n\n");
@@ -79,6 +101,7 @@ void CheckModeOptions (void)
 		{"-X (error matrix)", thereIsEij == YES},
 		{"--gain-sd/--gain-len", gainSd > 0.0 || gainLen > 0.0},
 		{"--amp-signature", ampSignatureFile != NULL},
+		{"--artifact-rate", artifactRate > 0.0},
 		{NULL, 0}
 		};
 	struct { const char *name; int given; } readsOnlyArg[] =

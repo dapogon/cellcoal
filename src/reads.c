@@ -260,6 +260,7 @@ void SimulateSiteReads (int jj, uint64_t streamBase, double **ngsEij, ReadScratc
 			}
 
 	/* read counts of all the cells at this site, from the stream of the site */
+	allSites[jj].hasArtifact = NO;
 	StartStream (streamBase, (uint64_t) jj);
 	/* coverage varies between sites (-O): the depth of every cell at this site is multiplied by a gamma variate with mean 1 */
 	siteCovMult = (alphaSiteCoverage > 0.0) ? RandomGamma (alphaSiteCoverage, &dummySeed) / alphaSiteCoverage : 1.0;
@@ -697,30 +698,63 @@ void SiteReadCounts (CellSiteStr *c, int i, int j, double *probs, double **ngsEi
 		{
 		int		wrongM = -9, wrongP = -9;
 		double	noSeqError = 0;
+		int		artM = 0, artP = 0, altM = -1, altP = -1;
+		double	fM = 0.0, fP = 0.0, useM, useP;
 
 		DrawSiteAmpErrors (i, j, maternalAllele, paternalAllele, &errM, &errP, seed);
 		FillAmpMatrix (ampEijmat, j, errM);
 		FillAmpMatrix (ampEijpat, j, errP);
+		useM = errM;
+		useP = errP;
+		/* --artifact-rate: an early artifact of the amplification on one haplotype of a cell (not on the extra copies, the doublet donors
+		   or the outgroup). The reads use it, the stored amplification error (and so the genotype likelihoods) does not know it. */
+		if (artifactRate > 0.0 && i < numCells && c == &CS(i,j))
+			{
+			if (thereIsMaternalAllele == YES && nEx[MATERNAL] == 0)
+				artM = ArtifactAt (i, j, MATERNAL, maternalAllele, &fM, &altM, seed);
+			if (thereIsPaternalAllele == YES && nEx[PATERNAL] == 0)
+				artP = ArtifactAt (i, j, PATERNAL, paternalAllele, &fP, &altP, seed);
+			if (artM)
+				{
+				for (e=0; e<4; e++)
+					ampEijmat[maternalAllele][e] = (e == maternalAllele) ? 1.0 - fM : (e == altM) ? fM : 0.0;
+				useM = fM;
+				ArtifactRecord (i, j, MATERNAL, maternalAllele, altM, fM);
+				}
+			if (artP)
+				{
+				for (e=0; e<4; e++)
+					ampEijpat[paternalAllele][e] = (e == paternalAllele) ? 1.0 - fP : (e == altP) ? fP : 0.0;
+				useP = fP;
+				ArtifactRecord (i, j, PATERNAL, paternalAllele, altP, fP);
+				}
+			if (artM || artP)
+				allSites[j].hasArtifact = YES;
+			}
 		
 		if (simulateOnlyTwoTemplates == YES)
 			{
 			wrongM = ChooseWrongTemplate (maternalAllele, thereIsMaternalAllele, errM, j, seed);
 			wrongP = ChooseWrongTemplate (paternalAllele, thereIsPaternalAllele, errP, j, seed);
+			if (artM)
+				wrongM = altM;
+			if (artP)
+				wrongP = altP;
 			for (h=0; h<2; h++)
 				for (e=0; e<nEx[h]; e++)
 					exWrong[h][e] = ChooseWrongTemplate (exAl[h][e], YES, h == MATERNAL ? errM : errP, j, seed);
 			}
 		
-		if (sequencingError > 0 || errM > 0 || errP > 0)
+		if (sequencingError > 0 || errM > 0 || errP > 0 || artM || artP)
 			{
 			/* (noSeqError is only set when there is a maternal allele, as always) */
 			if (thereIsMaternalAllele == YES)
 				{
 				noSeqError = 1.0 - sequencingError;
-				AssignHaplotypeReads (maternalAllele, numMaternalReads, wrongM, errM, noSeqError, ampEijmat, ngsEij, probs, readCount, seed);
+				AssignHaplotypeReads (maternalAllele, numMaternalReads, wrongM, useM, noSeqError, ampEijmat, ngsEij, probs, readCount, seed);
 				}
 			if (thereIsPaternalAllele == YES)
-				AssignHaplotypeReads (paternalAllele, numPaternalReads, wrongP, errP, noSeqError, ampEijpat, ngsEij, probs, readCount, seed);
+				AssignHaplotypeReads (paternalAllele, numPaternalReads, wrongP, useP, noSeqError, ampEijpat, ngsEij, probs, readCount, seed);
 			for (h=0; h<2; h++)
 				for (e=0; e<nEx[h]; e++)
 					if (exReads[h][e] > 0)

@@ -121,6 +121,50 @@ static AmpEvent *BuildAmpEvents (int cellIdx, int hap, long int *seed, long *nev
 	return ev;
 	}
 
+/* --artifact-rate: adds the early artifacts of one haplotype of a cell to its amplification events (the molecules with the wrong base are a
+   fraction f of the templates, Beta distributed). They are independent of the other events and are written to artifacts.tsv. */
+static void AddArtifactEvents (int cellIdx, int hap, long int *seed, AmpEvent **ev, long *nev)
+	{
+	double	rate, maxMult = 1.0;
+	long	n, i, cnt = *nev, cap = *nev;
+	int		x, y, z;
+
+	if (cellIdx < 0 || cellIdx >= numCells || cellArtRate == NULL)
+		return;
+	rate = 0.5 * cellArtRate[cellIdx];
+	if (ampSigOn)
+		for (x=0; x<4; x++)
+			for (y=0; y<4; y++)
+				for (z=0; z<4; z++)
+					if (ampSigMult[x][y][z] > maxMult)
+						maxMult = ampSigMult[x][y][z];
+	n = RandomPoisson (rate * maxMult * (double) numSites, seed);
+	for (i=0; i<n; i++)
+		{
+		long	j = (long) (RandomUniform (seed) * numSites);
+		int		al = Allele (hap, cellIdx, j), alt;
+		double	f;
+
+		if (al < 0 || al > 3)
+			continue;
+		if (ampSigOn && RandomUniform (seed) * maxMult > AmpSiteMult (j, al))
+			continue;
+		alt = ArtifactBase (j, al, seed);
+		f = RandomBetaMeanVar (artifactFrac, artifactFracVar, seed);
+		if (cnt == cap)
+			{
+			cap = cap ? cap * 2 : 1024;
+			*ev = (AmpEvent*) realloc (*ev, cap * sizeof(AmpEvent));
+			}
+		(*ev)[cnt].site = j;  (*ev)[cnt].alt = alt;  (*ev)[cnt].f = f;  (*ev)[cnt].strand = -1;
+		cnt++;
+		ArtifactRecord (cellIdx, j, hap, al, alt, f);
+		}
+	if (cnt > 1)
+		qsort (*ev, cnt, sizeof(AmpEvent), CmpEvent);
+	*nev = cnt;
+	}
+
 static void SeqErrors (char *s, int len, long int *seed)
 	{
 	int		k, ne;
@@ -883,7 +927,11 @@ static long SimulateGenome (int cellIdx0, double depth, int amplified, const cha
 
 		cmv[si] = (cellIdx >= 0 && cellCovMult != NULL) ? cellCovMult[cellIdx] : 1.0;
 		for (hap=0; hap<2; hap++)
+			{
 			ev[si][hap] = amplified ? BuildAmpEvents (cellIdx, hap, seed, &nev[si][hap]) : NULL;
+			if (amplified && si == 0 && artifactRate > 0.0)
+				AddArtifactEvents (cellIdx, hap, seed, &ev[si][hap], &nev[si][hap]);
+			}
 		}
 	for (k=0; k<ns; k++)
 		{

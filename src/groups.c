@@ -24,6 +24,7 @@ static const struct { const char *name, *what; } groupInfo[] =
 	{"depth",         "read depth and what varies it (needs coverage)"},
 	{"cell-corr",     "correlations between the parameters of the cells (-1 to 1)"},
 	{"call-filter",   "which sites are written to the VCF, CATG and PILEUP files (read counts)"},
+	{"artifacts",     "early amplification (PTA) artifacts on one haplotype, opt-in (read counts and reads)"},
 	{"reads",         "paired-end read simulator (needs coverage; at least bam or fastq)"},
 	{"demes",         "structured coalescent: tumor regions (demes) founded by colonization from a source deme (no continuous migration)"},
 	{"clones",        "clones of different fitness (growth rate) in one tumor, sampled at random (all the options of the model are inside --clones; -e, -g, -K and -L are not used)"},
@@ -102,6 +103,11 @@ static const GroupKey groupKeys[] =
 	{"call-filter", "reads",      'S', "--min-alt-reads", "a site is written only if a cell has a non-reference call with at least this many reads of the allele"},
 	{"call-filter", "vaf",        'S', "--min-alt-vaf", "... and at least this fraction of the reads of that cell"},
 	{"call-filter", "true-sites", 'F', "--keep-true-sites", "also write the sites with a true somatic mutation that no cell calls (FILTER nocall, ALT the true allele), so that the VCF has all the true sites whatever the filters"},
+	{"artifacts", "rate",       'S', "--artifact-rate", "early amplification (PTA) artifacts on one haplotype: mean number per site and cell (e.g. 1e-6 to 1e-5); the base comes from --amp-signature or -X; written to artifacts.tsv, INFO/ARTIFACT in the VCF"},
+	{"artifacts", "cell-var",   'S', "--artifact-cell-var", "variance of the artifact rate among cells (gamma, mean --artifact-rate)"},
+	{"artifacts", "frac",       'S', "--artifact-frac", "mean fraction of the templates of the haplotype that carry the artifact (default 0.9: it looks like a heterozygous mutation)"},
+	{"artifacts", "frac-var",   'S', "--artifact-frac-var", "variance of that fraction (Beta; default 0.01)"},
+
 	{"call-filter", "pooled-vaf", 'L', "-M", "minimum pooled VAF of the sites listed in the VCF"},
 
 	{"reads", "bam",        'F', "--bam", "write BAM files (and indexes) of the amplified cells"},

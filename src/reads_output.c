@@ -583,6 +583,8 @@ static void VCFSiteLine (FILE *fp, int j)
 
 	/* VFC: INFO : SOMATIC */
 	fprintf (fp, ((germFlag != NULL && germFlag[j]) || allSites[j].isSNP == YES) ? ";GERMLINE" : ";SOMATIC");
+	if (artifactRate > 0.0 && allSites[j].hasArtifact == YES)
+		fprintf (fp, ";ARTIFACT");
 	
 	/* VFC: FORMAT */
 	VCFFormatColumn (fp);
@@ -629,6 +631,8 @@ static void PrintVCFHeader (FILE *fp)
 		fprintf (fp,"\n##INFO=<ID=GERMLINE,Number=0,Type=Flag,Description=\"Germline SNV of --germline-vcf or --germline-pop\">");
 	else if (SNPrate > 0.0)
 		fprintf (fp,"\n##INFO=<ID=GERMLINE,Number=0,Type=Flag,Description=\"Germline SNP of the healthy genome (-c): heterozygous in every cell before dropout\">");
+	if (artifactRate > 0.0)
+		fprintf (fp,"\n##INFO=<ID=ARTIFACT,Number=0,Type=Flag,Description=\"Some cell has an early amplification artifact on one haplotype at this site (--artifact-rate; the cells are in artifacts.tsv)\">");
 	fprintf (fp,"\n##FILTER=<ID=s50,Description=\"Less than half of samples have data\">");
 	if (keepTrueSites != 0)
 		fprintf (fp,"\n##FILTER=<ID=nocall,Description=\"True variant (somatic or germline) that no cell calls (written by --keep-true-sites)\">");
@@ -1027,7 +1031,7 @@ void WriteCellParams (int replicate)
 		}
 	if (doPrintSeparateReplicates == NO)
 		fprintf (fp, "[#%d]\n", replicate+1);
-	fprintf (fp, "cell\tcoverage_multiplier\tado_rate\tdoublet\tdonor%s\n", cellAmpMean ? "\tamplification_error" : "");
+	fprintf (fp, "cell\tcoverage_multiplier\tado_rate\tdoublet\tdonor%s%s\n", cellAmpMean ? "\tamplification_error" : "", (cellArtRate && artifactCellVar > 0.0) ? "\tartifact_rate" : "");
 	for (i=0; i<numCells; i++)
 		{
 		int dbl = (cell[i].hasDoublet == YES);
@@ -1047,6 +1051,8 @@ void WriteCellParams (int replicate)
 			fprintf (fp, "\t%d\tNA", dbl);
 		if (cellAmpMean)
 			fprintf (fp, "\t%.6f", cellAmpMean[i]);
+		if (cellArtRate && artifactCellVar > 0.0)
+			fprintf (fp, "\t%.4g", cellArtRate[i]);
 		fprintf (fp, "\n");
 		}
 	fclose (fp);
@@ -1066,6 +1072,7 @@ void SetupCellCoverage (long int *seed)
 	cellCovMult = (double*) Checked (malloc((numCells+1) * sizeof(double)), "Could not allocate the cell coverage multipliers\n");
 	for (i=0; i<numCells+1; i++)
 		cellCovMult[i] = (alphaCellCoverage > 0.0) ? RandomGamma (alphaCellCoverage, seed) / alphaCellCoverage : 1.0;
+	SetupArtifacts (seed);		/* --artifact-rate: the rate of every cell (nothing is drawn without it) */
 	if (covAdoCorr != 0.0 && cellAdoRate != NULL && numCells > 1)
 		CorrelateCoverageWithADO (seed);
 	CorrelateDoublets (seed);
@@ -1078,7 +1085,7 @@ void SetupCellCoverage (long int *seed)
 		for (i=0; i<numCells+1; i++)
 			cellAmpMean[i] = RandomBetaMeanVar (meanAmplificationError, ampCellVar, seed);
 		}
-	if (covAdoCorr != 0.0 || covDoubletCorr != 0.0 || adoDoubletCorr != 0.0 || cellAmpMean != NULL || (meanDoubletRate > 0.0 && (doBam || doFastq)))
+	if (covAdoCorr != 0.0 || covDoubletCorr != 0.0 || adoDoubletCorr != 0.0 || cellAmpMean != NULL || (cellArtRate != NULL && artifactCellVar > 0.0) || (meanDoubletRate > 0.0 && (doBam || doFastq)))
 		WriteCellParams (adoReplicate);
 	}
 

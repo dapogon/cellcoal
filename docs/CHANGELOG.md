@@ -2,6 +2,9 @@
 
 Every release has its own file with all the details (`docs/CHANGES-X.Y.Z.md`); this page lists them, newest first. The README has a short summary of each series.
 
+## 2.9.0
+`--artifact-rate`: early PTA artifacts on one haplotype (opt-in), with `--artifact-cell-var`, `--artifact-frac` and `--artifact-frac-var`; `artifacts.tsv` and `INFO/ARTIFACT`. See CHANGES-2.9.0.
+
 ## 2.8.2
 `--amp-signature pta`: the PTA artifact signature of SCAN2 built in; `--wga pta` includes it, so the amplification errors of the preset have the PTA signature (68% C>T). See CHANGES-2.8.2.
 

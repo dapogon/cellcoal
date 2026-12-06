@@ -2094,6 +2094,66 @@ rows() { grep -v '^#\|^\[\|^[0-9]*$' "$1/vcf" | md5sum; }
 [ "$(rows ps1)" = "$(rows ps2)" ] && [ -s ps1/vcf ] && ok "--amp-signature pta gives the same data as the file of SCAN2" || bad "--amp-signature pta"
 grep -q -- "--amp-signature pta" PS3.txt && [ "$(rows ps3)" = "$(rows ps4)" ] && [ "$(rows ps3)" != "$(rows ps5)" ] && ok "--wga pta includes the PTA signature (and it changes the errors)" || bad "--wga pta signature"
 "$BIN" $PC -A0.02 0.0002 0 --amp-signature nonexistent.txt >PS6.txt 2>&1; [ $? -ne 0 ] && grep -q "Can't open the amplification signature file" PS6.txt && ok "a missing signature file is refused" || bad "missing amp-signature file"
+echo "2g74. --artifact-rate: early PTA artifacts on one haplotype (read counts and reads), opt-in"
+cd "$TMP" && mkdir -p ar && cd ar
+AC="-n1 -s8 -l150000 -u1e-8 -e1000 -b1 -C30 -E0.001 -A0.01 0.001 0 -4 -#4 --amp-signature pta"
+"$BIN" $AC --artifact-rate 8e-5 --artifact-frac 0.9 --artifact-frac-var 0.01 -oar1 >/dev/null 2>&1
+"$BIN" $AC -oar0 >/dev/null 2>&1
+"$BIN" -n1 -s3 -l60000 -u1e-7 -e1000 -b1 -C30 -E0.001 -A0.01 0.001 0 -4 --bam --amp-signature pta -#5 --artifact-rate 1e-4 -oar2 >/dev/null 2>&1
+python3 -I - "$ROOT" <<'P' && ok "--artifact-rate: events in artifacts.tsv, INFO/ARTIFACT, VAF of about f/2, the PTA signature; none without the option; reads in the BAM" || bad "--artifact-rate content"
+import sys, os, collections, statistics, importlib.util
+root = sys.argv[1]
+def rows(f):
+    L = [l.rstrip("\n").split("\t") for l in open(f)]
+    hi = [i for i, r in enumerate(L) if r[0] == "#CHROM"][0]
+    return L[:hi], {int(r[1]): r for r in L[hi + 1:] if len(r) > 8}
+hdr, vcf = rows("ar1/vcf")
+assert any("ID=ARTIFACT" in l[0] for l in hdr)
+art = [l.rstrip("\n").split("\t") for l in open("ar1/artifacts.tsv")]
+assert art[0] == ["replicate", "cell", "position", "haplotype", "true_allele", "artifact_allele", "fraction_of_templates"], art[0]
+art = art[1:]
+assert 50 < len(art) < 160, len(art)			# 8 cells x 150000 sites x 8e-5 = 96 expected
+assert all(a[4] != a[5] and a[3] in ("maternal", "paternal") for a in art)
+ts = sum((a[4], a[5]) in (("C", "T"), ("G", "A")) for a in art) / len(art)
+assert ts > 0.5, ts									# the SCAN2 signature is 68% C>T
+vaf = []
+for a in art:
+    r = vcf.get(int(a[2]))
+    if r is None:
+        continue
+    assert ";ARTIFACT" in r[7], r[7]
+    d = dict(zip(r[8].split(":"), r[9 + int(a[1][-4:]) - 1].split(":")))
+    rc = [int(x) for x in d["RC"].split(",")]
+    if sum(rc):
+        vaf.append(rc["ACGT".index(a[5])] / sum(rc))
+assert len(vaf) > 40 and 0.35 < statistics.mean(vaf) < 0.55, (len(vaf), statistics.mean(vaf))
+assert not os.path.exists("ar0/artifacts.tsv")
+assert not any(";ARTIFACT" in r[7] for r in rows("ar0/vcf")[1].values())
+spec = importlib.util.spec_from_file_location("bc", root + "/tools/bamcheck.py"); bc = importlib.util.module_from_spec(spec); spec.loader.exec_module(bc)
+art2 = [l.rstrip("\n").split("\t") for l in open("ar2/artifacts.tsv")][1:]
+assert len(art2) >= 5, len(art2)
+by = collections.defaultdict(list)
+for a in art2:
+    by[a[1]].append(a)
+v2 = []
+for c, lst in by.items():
+    recs = bc.parse_bam("ar2/reads_1/%s.bam" % c)[2]
+    want = {int(a[2]) for a in lst}
+    cov = collections.defaultdict(collections.Counter)
+    for r in recs:
+        if len(r["cigar"]) == 1 and (r["cigar"][0] & 15) == 0:
+            for k, b in enumerate(r["bases"]):
+                if r["pos"] + 1 + k in want:
+                    cov[r["pos"] + 1 + k][b] += 1
+    for a in lst:
+        n = sum(cov[int(a[2])].values())
+        if n:
+            v2.append(cov[int(a[2])][a[5]] / n)
+assert len(v2) >= 5 and 0.3 < statistics.mean(v2) < 0.6, (len(v2), statistics.mean(v2))
+P
+"$BIN" $AC --artifact-frac 0.5 -oar3 >AR3.txt 2>&1; [ $? -ne 0 ] && grep -q "need it" AR3.txt && ok "--artifact-frac without --artifact-rate is refused" || bad "--artifact-frac alone"
+"$BIN" -n1 -s3 -l1000 -u1e-6 -e1000 --artifact-rate 1e-5 -oar4 >AR4.txt 2>&1; [ $? -ne 0 ] && grep -q "needs read counts" AR4.txt && ok "--artifact-rate needs -C or reads" || bad "--artifact-rate without -C"
+"$BIN" $AC --artifact-rate 1e-5 --artifact-frac-var 0.3 -oar5 >AR5.txt 2>&1; [ $? -ne 0 ] && grep -q "frac\*(1-frac)" AR5.txt && ok "a variance of the fraction that a Beta cannot have is refused" || bad "--artifact-frac-var"
 cd "$ROOT"
 
 [ $fail -eq 0 ] && echo "All tests passed" || echo "Some tests FAILED"

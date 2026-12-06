@@ -658,6 +658,24 @@ cellcoal -n10 -s100 -l100000 -u5.3e-7 -m2 -p1 -q0 -P0.35 0.0075 -C10 -E0.01 -A0.
 
 Needs read counts (`-C`) and `-A`; the first and last sites of the genome have no context and use the matrix `-X`. In a simulation with the PTA profile the spectrum of the errors reproduces the 96-context signature (correlation 1.0 with 10 cells at 30X, `-A0.02 0.0002 0`). Without `--amp-signature` the data are unchanged.
 
+**Early artifacts of one haplotype (`--artifact-rate`).** The amplification error (`-A`) puts a small fraction of wrong templates at many sites. A PTA artifact that happens early in the amplification is different: a **whole haplotype** of the cell has the wrong base in a large fraction of its templates at a few sites, and it looks like a heterozygous mutation of that cell (VAF about half of the fraction, 0.45 for 0.9). These events are opt-in and rare per site:
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--artifact-rate R` | mean number of events per site and cell (both haplotypes together, one haplotype per event; for example 1e-6 to 1e-5) | 0 (none) |
+| `--artifact-cell-var V` | variance of the rate among cells (gamma distributed, mean R) | 0 (the same rate in all the cells) |
+| `--artifact-frac F` | mean fraction of the templates of the haplotype that carry the wrong base | 0.9 |
+| `--artifact-frac-var W` | variance of that fraction (Beta; below F(1-F)); use `--artifact-frac 0.5` for one of the two strands | 0.01 |
+
+The events are independent between cells (never shared) and are not mutations: the true genotypes, the genotype likelihoods and `--keep-true-sites` do not know them, so a caller has to tell them from real heterozygous mutations. The base is drawn from the profile of the amplification errors, that is, from `--amp-signature` (and `--wga pta` has it: the artifacts are then 68% C>T, and the rate of a site depends on its context so that the mean over the genome stays R) or from the error matrix `-X` otherwise. They need read counts (`-C`) or reads (`--bam`, `--fastq`) and work with the two amplification models (`-A MEAN VAR 0` and `1`); doublet donors, extra copies of a segment and the healthy outgroup cell have none. The truth is `artifacts.tsv` in the results folder, one line per event (`replicate`, `cell`, `position`, `haplotype`, `true_allele`, `artifact_allele`, `fraction_of_templates`); with read counts the sites of the VCF where some cell has an event also carry `INFO/ARTIFACT`, and with `--artifact-cell-var` the rate of every cell is in the column `artifact_rate` of `cell_params`. Without the option the data are unchanged (identical to 2.8.2 for the same seed). Example, 25 cells at 30X with germline heterozygous SNPs, SBS1 and SBS5 mutations, PTA and one artifact per 200 kb and cell:
+
+```
+cellcoal -n1 -s25 -l1000000 -e10000 -u1e-7 -b1 -c1e-3 -S2 1 0.4 2 0.6 --signature-file data/signatures/COSMIC_v3.6_SBS1_SBS5_GRCh37.txt \
+         --wga pta -C30 -E0.001 --artifact-rate 5e-6 --artifact-frac 0.9 --artifact-frac-var 0.01 -4
+```
+
+Checks: with read counts (20 cells, 500 kb, 30X, rate 1e-5, `--amp-signature pta`, fraction 0.9) the 111 events had a mean VAF of the artifact base of 0.453 and 74% were C>T or G>A; with reads (3 cells, 60 kb, 30X, rate 1e-4) the 18 events had a mean VAF of 0.446 in the BAM files (one simulation each).
+
 ### 5.4.5 Sequencing error
 
 Once the genomes have been amplified, during sequencing, additional errors can add to the reads. **Sequencing error (option -E)** is assumed to be constant across sites and cells. The probability of the different types of errors (e.g., A=\>C, A=\>G, A=\>T, etc.) uses the same 4x4 error matrix **(option – X)** as the amplification error.
@@ -1221,6 +1239,10 @@ Variance of the mean amplification error among cells (section 5.4.4); needs `-A`
 
 COSMIC-format profile of the errors (section 5.4.4); needs `-A` and read counts. Group `--amplification signature`.
 
+**--artifact-rate R, --artifact-cell-var V, --artifact-frac F, --artifact-frac-var W: early PTA artifacts on one haplotype**
+
+Opt-in artifacts that cover a whole haplotype of a cell at a few sites (section 5.4.4); need read counts or reads. Group `--artifacts rate,cell-var,frac,frac-var`, for example `--artifacts rate=5e-6,frac=0.9`.
+
 **--gain-sd S, --gain-len L: amplification gain along the genome**
 
 Log-standard deviation and mean segment length of the lognormal gain of every haplotype and cell (section 5.4.3); needs read counts. Group `--amplification gain-sd,gain-len`.
@@ -1529,7 +1551,7 @@ The keys are the option letters (`"s": 20`, `"A": [0.05, 0.01, 0]`, `"1": true`)
 
 `--help` lists every option by sections and, at the end, the key of the configuration file of each one (e.g. `amplification_error` for `-A`). Examples for the three modes: `examples/config.genotypes.yaml`, `examples/config.readcounts.yaml` and `examples/config.reads.yaml`.
 
-Related options can also be given as one grouped option, `--GROUP key=value,key,...`, where `:` separates several numbers. The groups are `--tree`, `--mutation`, `--substitution`, `--ado`, `--errors`, `--amplification`, `--depth`, `--cell-corr`, `--call-filter`, `--reads`, `--chromosome` and `--output`. For example, `--ado cells=0.1:0.001,sites=0.2:0.01 --depth mean=20,cells=0.3 --output snv-genotypes,vcf-gz` is the same as `-P0.1 0.001 -Q0.2 0.01 -C20 -J0.3 -1 -z`. The single-letter options keep working and give identical results; `--help` lists every group, its keys, and the single-letter equivalent of each key. The group names can be used as keys in configuration files.
+Related options can also be given as one grouped option, `--GROUP key=value,key,...`, where `:` separates several numbers. The groups are `--tree`, `--mutation`, `--substitution`, `--ado`, `--errors`, `--amplification`, `--depth`, `--cell-corr`, `--call-filter`, `--artifacts`, `--reads`, `--chromosome` and `--output`. For example, `--ado cells=0.1:0.001,sites=0.2:0.01 --depth mean=20,cells=0.3 --output snv-genotypes,vcf-gz` is the same as `-P0.1 0.001 -Q0.2 0.01 -C20 -J0.3 -1 -z`. The single-letter options keep working and give identical results; `--help` lists every group, its keys, and the single-letter equivalent of each key. The group names can be used as keys in configuration files.
 
 Errors in the file are reported with the line and column and the text of the line, and a misspelled key suggests the closest option name:
 
@@ -1668,6 +1690,7 @@ Every release has a file with all its details (`docs/CHANGES-X.Y.Z.md`), and `do
 | 2.8.0 | `cellforward` (the tumor forward in time, scenarios without selection and window sampling), `--clones`, several trees in a tree file, `--vcf-fields`, `--keep-true-sites`, low-pass `-C`, GPL-3.0-or-later | 5.1.5, 5.6 |
 | 2.8.1 | `-c` germline SNPs flagged `GERMLINE` in the VCF (they were `SOMATIC`); `--wga pta` calibrated with real PTA data (`--gain-sd 0.55`, `--gain-len 180000`); faster CRC of BAM/BCF | 5.2.1, 5.4.1 |
 | 2.8.2 | `--amp-signature pta` (the PTA artifact signature of SCAN2 built in); `--wga pta` includes it | 5.4.4 |
+| 2.9.0 | `--artifact-rate` (early PTA artifacts on one haplotype, opt-in), with `--artifact-cell-var`, `--artifact-frac`, `--artifact-frac-var`; `artifacts.tsv` and `INFO/ARTIFACT` | 5.4.4 |
 | 2.6.2 | `--damage` (library damage with orientation bias); reads mode in tiles (memory independent of the genome length; the reads of a given seed change) | 5.5 |
 | 2.5 | Copy-number losses and gains interleaved with SNVs, deletions and cnLOH; `--phase`, haplotypes per copy, `cnv_segments`; all the substitution models (2.5.1: Windows build; 2.5.2: README and manual) | 5.2.8, 5.2.9 |
 | 2.4 | Reads (`--bam`, `--fastq`) with duplicates, qualities and strand bias; chromosome in blocks, real references, germline VCF; dropout in segments, amplification gain, signature profiles from files; the three modes are explicit | 5.5, 5.3, 5.4.1, 5.4.3, 5.4.4 |
