@@ -2211,7 +2211,11 @@ COSMIC format (the first column is used; see
 <code>--signature-file</code>) with the 96-context profile of the
 errors, for example <code>data/signatures/PTA_artifact_SCAN2.txt</code>,
 the PTA artifact signature of SCAN2 (Luquette <em>et al.</em> 2022; 68%
-C&gt;T). Then:</p>
+C&gt;T). That profile is built in: <code>--amp-signature pta</code> uses
+it without any file, and from 2.8.2 <code>--wga pta</code> includes it
+(the errors of PTA then have the PTA signature; to use another profile
+give <code>--amp-signature FILE</code> after <code>--wga pta</code>).
+Then:</p>
 <ul>
 <li>the mean amplification error of a site depends on its trinucleotide
 context (taken from the healthy root genome): the rate of the context is
@@ -4522,13 +4526,19 @@ with real PTA data (<code>--gain-sd 0.55</code>,
 <td>5.2.1, 5.4.1</td>
 </tr>
 <tr class="even">
+<td>2.8.2</td>
+<td><code>--amp-signature pta</code> (the PTA artifact signature of
+SCAN2 built in); <code>--wga pta</code> includes it</td>
+<td>5.4.4</td>
+</tr>
+<tr class="odd">
 <td>2.6.2</td>
 <td><code>--damage</code> (library damage with orientation bias); reads
 mode in tiles (memory independent of the genome length; the reads of a
 given seed change)</td>
 <td>5.5</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.5</td>
 <td>Copy-number losses and gains interleaved with SNVs, deletions and
 cnLOH; <code>--phase</code>, haplotypes per copy,
@@ -4536,7 +4546,7 @@ cnLOH; <code>--phase</code>, haplotypes per copy,
 build; 2.5.2: README and manual)</td>
 <td>5.2.8, 5.2.9</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.4</td>
 <td>Reads (<code>--bam</code>, <code>--fastq</code>) with duplicates,
 qualities and strand bias; chromosome in blocks, real references,
@@ -4544,13 +4554,13 @@ germline VCF; dropout in segments, amplification gain, signature
 profiles from files; the three modes are explicit</td>
 <td>5.5, 5.3, 5.4.1, 5.4.3, 5.4.4</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.3</td>
 <td>Tumour only (<code>--no-outgroup</code>);
 <code>--min-alt-reads</code> and <code>--min-alt-vaf</code></td>
 <td>5.1.1, 5.6</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.2</td>
 <td><code>--fast</code>, ADO per cell and correlations among the
 parameters of the cells, BCF, <code>--summary</code>,
@@ -4559,14 +4569,14 @@ quickstart, Windows, fuzzing, sanitizers and validation against
 theory</td>
 <td>6.11.4, 5.4.7, 7.1, 8.1</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.1</td>
 <td>Sparse genomes, streamed read counts, bulk read counts,
 <code>-Z</code>, <code>-z</code>, <code>-M</code>, <code>-O</code>,
 <code>-J</code>, modules, configuration files, run record, plots</td>
 <td>4.3, 7.2, 6.11.2</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.0</td>
 <td>Bug fixes, faster, lighter, parallel (OpenMP) read counts</td>
 <td>4.1</td>

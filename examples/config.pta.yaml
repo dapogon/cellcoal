@@ -13,5 +13,6 @@ gain_sd: 0.55    # PTA, from the uniformity of 10 real PTA cells of NA12878 (dat
 gain_len: 180000
 ado: 0.05
 amplification_error: [0.01, 0.002, 0]
+amp_signature: pta   # the PTA artifact signature of SCAN2 (68% C>T), built in; the same as --wga pta
 sequencing_error: 0.001
 seed: 1

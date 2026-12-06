@@ -6,7 +6,7 @@ Used with `--signature-file FILE` (the columns of the file are the signatures 1,
   reference signatures of SigProfilerAssignment (`COSMIC_v3.6_SBS_GRCh37.txt`).
 - `PTA_artifact_SCAN2.txt`: the SNV artifact signature of primary template-directed amplification (PTA) used by SCAN2
   (Luquette et al. 2022, Nat Genet), from `data/snv.artifact.signature.v3.rda` of the `r-scan2` package
-  (github.com/parklab/r-scan2). 67.7% of its mass is C>T; it resembles SBS30 / SBS102.
+  (github.com/parklab/r-scan2). 67.7% of its mass is C>T; it resembles SBS30 / SBS102. It is also built into the program: `--amp-signature pta` (and `--wga pta`) use it without the file.
 
 Each column sums to 1. Rows are `5'[ref>alt]3'` with the pyrimidine as reference, as in COSMIC.
 

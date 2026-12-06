@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "pta_signature.h"
 
 #include "signatures.h"
 #include "definitions.h"
@@ -187,22 +188,43 @@ void AmpSignatureComposition (const signed char *root, long n)
    mean rate -A, of R / 1 with R = sum over the three substitutions of S / g, where g is the frequency of that context class (both strands)
    in the human genome: averaged over the genome R is 1, so -A stays the mean amplification error. Given an error, the new base is drawn
    with probabilities proportional to the S entries of the context. Purine bases use the reverse complement context. */
+/* next line of the file or, for the built-in profile (--amp-signature pta), of the text in memory */
+static char *SigLine (char *buf, int size, FILE *fp, const char **mem)
+	{
+	int n = 0;
+
+	if (fp != NULL)
+		return fgets (buf, size, fp);
+	if (**mem == '\0')
+		return NULL;
+	while (**mem != '\0' && n < size - 1)
+		{
+		buf[n++] = *(*mem)++;
+		if (buf[n-1] == '\n')
+			break;
+		}
+	buf[n] = '\0';
+	return buf;
+	}
+
 void SetupAmpSignature (const char *path)
 	{
-	FILE   *fp = fopen (path, "r");
+	const char *mem = ptaSignatureText;
+	int    builtin = (strcmp (path, "pta") == 0);
+	FILE   *fp = builtin ? NULL : fopen (path, "r");
 	char   line[65536], *tok, *save;
 	double (*S)[4][4][4] = ampS, sum = 0.0, v;
 	int    l, b, r, a, n = 0, seen = 0;
 
-	if (fp == NULL)
+	if (fp == NULL && !builtin)
 		{
 		fprintf (stderr, "\nERROR: Can't open the amplification signature file \"%s\"\n", path);
 		exit (-1);
 		}
 	memset (ampS, 0, sizeof(ampS));
-	if (fgets (line, sizeof(line), fp) == NULL)
+	if (SigLine (line, sizeof(line), fp, &mem) == NULL)
 		exit (-1);
-	while (fgets (line, sizeof(line), fp) != NULL)
+	while (SigLine (line, sizeof(line), fp, &mem) != NULL)
 		{
 		tok = strtok_r (line, " \t\r\n", &save);
 		if (tok == NULL)
@@ -222,7 +244,8 @@ void SetupAmpSignature (const char *path)
 		sum += v;
 		n++;
 		}
-	fclose (fp);
+	if (fp != NULL)
+		fclose (fp);
 	if (n != 96 || !(sum > 0.0))
 		{
 		fprintf (stderr, "\nERROR: The amplification signature file needs the 96 contexts (%d read) and a positive profile\n", n);

@@ -650,7 +650,7 @@ Example, with the mean amplification error of the cells spread roughly between 0
 cellcoal -n10 -s100 -l100000 -u5.3e-7 -m2 -p1 -q0 -P0.35 0.0075 -C10 -E0.01 -A0.055 0.003 0 --amp-cell-var 0.0007 -9 -5 -Y
 ```
 
-**Trinucleotide profile of the errors (`--amp-signature`).** The amplification error (`-A`) is by default the same at every site and its substitutions follow the error matrix (`-X`). With `--amp-signature FILE`, `FILE` is a table in COSMIC format (the first column is used; see `--signature-file`) with the 96-context profile of the errors, for example `data/signatures/PTA_artifact_SCAN2.txt`, the PTA artifact signature of SCAN2 (Luquette *et al.* 2022; 68% C>T). Then:
+**Trinucleotide profile of the errors (`--amp-signature`).** The amplification error (`-A`) is by default the same at every site and its substitutions follow the error matrix (`-X`). With `--amp-signature FILE`, `FILE` is a table in COSMIC format (the first column is used; see `--signature-file`) with the 96-context profile of the errors, for example `data/signatures/PTA_artifact_SCAN2.txt`, the PTA artifact signature of SCAN2 (Luquette *et al.* 2022; 68% C>T). That profile is built in: `--amp-signature pta` uses it without any file, and from 2.8.2 `--wga pta` includes it (the errors of PTA then have the PTA signature; to use another profile give `--amp-signature FILE` after `--wga pta`). Then:
 
 - the mean amplification error of a site depends on its trinucleotide context (taken from the healthy root genome): the rate of the context is the mass of the profile in that context divided by the frequency of the context in the sequence, so that the mean over the sequence is still the `-A` value;
 - the variance keeps the concentration of `-A`, and the substitution of an error is drawn with the probabilities of the three substitutions of that context in the profile (a purine base uses the reverse complement context);
@@ -1667,6 +1667,7 @@ Every release has a file with all its details (`docs/CHANGES-X.Y.Z.md`), and `do
 | 2.7.4 | Targeted sequencing in the reads mode (`--targets`, `--off-target`): scWES and panels, also for chosen chromosome fragments | 5.5 |
 | 2.8.0 | `cellforward` (the tumor forward in time, scenarios without selection and window sampling), `--clones`, several trees in a tree file, `--vcf-fields`, `--keep-true-sites`, low-pass `-C`, GPL-3.0-or-later | 5.1.5, 5.6 |
 | 2.8.1 | `-c` germline SNPs flagged `GERMLINE` in the VCF (they were `SOMATIC`); `--wga pta` calibrated with real PTA data (`--gain-sd 0.55`, `--gain-len 180000`); faster CRC of BAM/BCF | 5.2.1, 5.4.1 |
+| 2.8.2 | `--amp-signature pta` (the PTA artifact signature of SCAN2 built in); `--wga pta` includes it | 5.4.4 |
 | 2.6.2 | `--damage` (library damage with orientation bias); reads mode in tiles (memory independent of the genome length; the reads of a given seed change) | 5.5 |
 | 2.5 | Copy-number losses and gains interleaved with SNVs, deletions and cnLOH; `--phase`, haplotypes per copy, `cnv_segments`; all the substitution models (2.5.1: Windows build; 2.5.2: README and manual) | 5.2.8, 5.2.9 |
 | 2.4 | Reads (`--bam`, `--fastq`) with duplicates, qualities and strand bias; chromosome in blocks, real references, germline VCF; dropout in segments, amplification gain, signature profiles from files; the three modes are explicit | 5.5, 5.3, 5.4.1, 5.4.3, 5.4.4 |

@@ -2082,6 +2082,18 @@ g3 = [r for r in read("gm3/vcf")[2] if ";GERMLINE" in r[7]]
 g2 = [r for r in read("gm2/vcf")[2] if ";GERMLINE" in r[7]]
 assert len(g2) < len(g1) and len(g3) == len(g1), (len(g1), len(g2), len(g3))
 P
+echo "2g73. --amp-signature pta (built in) and --wga pta"
+cd "$TMP" && mkdir -p ps && cd ps
+PC="-n2 -s10 -l30000 -u1e-6 -e10000 -b1 -C20 -E0.001 -4 -#7"
+"$BIN" $PC -A0.02 0.0002 0 --amp-signature pta -ops1 >/dev/null 2>&1
+"$BIN" $PC -A0.02 0.0002 0 --amp-signature "$ROOT/data/signatures/PTA_artifact_SCAN2.txt" -ops2 >/dev/null 2>&1
+"$BIN" $PC --wga pta -ops3 >PS3.txt 2>&1
+"$BIN" $PC --wga pta --amp-signature "$ROOT/data/signatures/PTA_artifact_SCAN2.txt" -ops4 >/dev/null 2>&1
+"$BIN" $PC -J5 --gain-sd 0.55 --gain-len 180000 --ado-block 5000 -D0.05 -A0.01 0.002 0 -ops5 >/dev/null 2>&1
+rows() { grep -v '^#\|^\[\|^[0-9]*$' "$1/vcf" | md5sum; }
+[ "$(rows ps1)" = "$(rows ps2)" ] && [ -s ps1/vcf ] && ok "--amp-signature pta gives the same data as the file of SCAN2" || bad "--amp-signature pta"
+grep -q -- "--amp-signature pta" PS3.txt && [ "$(rows ps3)" = "$(rows ps4)" ] && [ "$(rows ps3)" != "$(rows ps5)" ] && ok "--wga pta includes the PTA signature (and it changes the errors)" || bad "--wga pta signature"
+"$BIN" $PC -A0.02 0.0002 0 --amp-signature nonexistent.txt >PS6.txt 2>&1; [ $? -ne 0 ] && grep -q "Can't open the amplification signature file" PS6.txt && ok "a missing signature file is refused" || bad "missing amp-signature file"
 cd "$ROOT"
 
 [ $fail -eq 0 ] && echo "All tests passed" || echo "Some tests FAILED"
