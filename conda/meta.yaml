@@ -1,4 +1,4 @@
-{% set version = "2.9.0" %}
+{% set version = "2.10.0" %}
 
 package:
   name: cellcoal
@@ -6,7 +6,7 @@ package:
 
 source:
   url: https://github.com/dapogon/cellcoal/archive/refs/tags/v{{ version }}.tar.gz
-  sha256: 907f0b077ae3bba38e0574e6b156cb843693891dd0f7b13df88d38038ad9ee29
+  sha256: a8e02cb4e415762813713f7ce88157f0cedb24b7024a697ebb5b58178228c7c2
 
 build:
   number: 0
