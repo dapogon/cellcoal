@@ -44,6 +44,44 @@ void CheckOptionCombinations (void)
 			}
 		}
 	}
+	{
+	/* --bulk-depth: the healthy bulk of the reads mode (normal.bam) or, with read counts, one more sample of the VCF */
+	int counts = (doNGS == YES && doBam == NO && doFastq == NO), readsMode = (doBam == YES || doFastq == YES);
+
+	if (bulkDepth > 0.0 && !counts && !readsMode)
+		{
+		fprintf (stderr, "\n!!! PARAMETER ERROR: --bulk-depth needs read counts (-C), where it is the normal bulk sample of the VCF, or reads (--bam, --fastq), where it is normal.bam\n\n");
+		exit (-1);
+		}
+	if (bulkDepth > 0.0 && counts && doPrintVCF == NO)
+		{
+		fprintf (stderr, "\n!!! PARAMETER ERROR: with read counts --bulk-depth is a sample of the VCF: it cannot be combined with --output no-vcf\n\n");
+		exit (-1);
+		}
+	if (ExtraOptionGiven ("--bulk-tumor") || ExtraOptionGiven ("--bulk-name"))
+		{
+		if (bulkDepth <= 0.0)
+			{
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --bulk-tumor and --bulk-name need --bulk-depth (the depth of the normal bulk sample)\n\n");
+			exit (-1);
+			}
+		if (!counts)
+			{
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --bulk-tumor and --bulk-name are options of the read counts (-C): in the reads mode the bulk (normal.bam) is the healthy genome\n\n");
+			exit (-1);
+			}
+		}
+	if (bulkTumor > 0.0 && sequencingError <= 0.0)
+		{
+		fprintf (stderr, "\n!!! PARAMETER ERROR: --bulk-tumor needs a sequencing error (-E, for example 0.001): the reads of the tumor cells add alleles that a genotype of the healthy genome does not have, and without error their likelihood is zero\n\n");
+		exit (-1);
+		}
+	if (bulkTumor < 0.0 || bulkTumor >= 1.0)
+		{
+		fprintf (stderr, "\n!!! PARAMETER ERROR: --bulk-tumor is the fraction of tumor cells in the bulk and has to be from 0 up to (not including) 1\n\n");
+		exit (-1);
+		}
+	}
 	if (ampCellVar > 0.0 && (meanAmplificationError <= 0.0 || ampCellVar >= meanAmplificationError * (1.0 - meanAmplificationError)))
 		{
 		fprintf (stderr, "\n!!! PARAMETER ERROR: --amp-cell-var needs an amplification error (--amplification error) and a variance < mean*(1-mean) of --amplification error\n\n");
@@ -110,7 +148,6 @@ void CheckModeOptions (void)
 		{"--insert-mean", ExtraOptionGiven ("--insert-mean")},
 		{"--insert-sd", ExtraOptionGiven ("--insert-sd")},
 		{"--dup-mean", ExtraOptionGiven ("--dup-mean")},
-		{"--bulk-depth", ExtraOptionGiven ("--bulk-depth")},
 		{"--qual-sd", ExtraOptionGiven ("--qual-sd")},
 		{"--qual-slope", ExtraOptionGiven ("--qual-slope")},
 		{"--strand-bias", ExtraOptionGiven ("--strand-bias")},

@@ -80,7 +80,10 @@ if a.bulk:
 if a.vcf:
     pos, vaf_true, vaf_obs, depth = [], [], [], []
     ncells = 0
+    has_bulk = False                                      # --bulk-depth: the last column is the normal bulk sample, after the healthy cell
     for l in open(a.vcf, errors="replace"):
+        if l.startswith("##SAMPLE=") and "Normal bulk" in l:
+            has_bulk = True
         if l.startswith("#") or not l.strip():
             continue
         f = l.rstrip("\n").split("\t")
@@ -92,7 +95,7 @@ if a.vcf:
         k = fmt.index("RC")
         refi = "ACGT".index(f[3])
         tot = np.zeros(4)
-        cells = f[9:-1]                                   # tumour cells (the last column is the healthy cell)
+        cells = f[9:-2] if has_bulk else f[9:-1]           # tumour cells (the last column is the healthy cell, or the bulk sample after it)
         ncells = len(cells)
         for c in cells:
             v = c.split(":")

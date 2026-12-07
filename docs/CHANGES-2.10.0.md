@@ -1,0 +1,8 @@
+# CellCoal 2.10.0 — what changed
+
+- **`--bulk-depth` with read counts: a normal bulk sample in the VCF.** Until now `--bulk-depth` only worked with reads (`normal.bam`). With `-C` it adds one more sample to the VCF, after `outgcell` and named `bulk` (`--bulk-name`): the reads of a bulk of the healthy genome at that depth (Poisson), with sequencing error only (no dropout, no amplification, no doublets), the same fields as the cells (GT, DP, RC, G10, PL...) and the germline genotype in TG (the root of the genealogy with the SNPs of `-c`; not the genotype of `outgcell`, which has private mutations). A `##SAMPLE` line describes it. The data of the cells do not change; without the option the output is identical to 2.9.0. New group `--bulk depth,tumor,name`.
+- **`--bulk-tumor F`: tumor cells in the bulk.** A fraction F of the DNA of the bulk comes from the tumor cells (all of them in equal parts, with their copy numbers), so that the somatic mutations appear at a VAF of F times the fraction of the alleles that carry them (F/2 for a clonal heterozygous mutation). It needs `-E` greater than 0 and read counts.
+- **`samples.tsv`.** With read counts and a VCF, the results folder has `samples.tsv` (`sample`, `type`): `tumour` for every cell, `healthy` for `outgcell`, `bulk_normal` for the bulk. It is the convention of CellPars and CellMAPLE (`--samples`, `--cell-types`).
+- **Plotting tools** (`bulk_vaf.py`, `cellcoal_plots.py`) skip the bulk column of the VCF.
+- **Documentation:** the manual states that `-u` and the branch lengths are per site, generation and haplotype (a diploid site has twice that rate, and each mutation falls on one allele), section 5.1 and the exchange formats, and the branch lengths of `cellforward`.
+- Test 2g75.

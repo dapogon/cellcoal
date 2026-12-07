@@ -27,8 +27,11 @@ def read_vcf_depth(path, with_healthy=False):
     """returns (cell names, site positions, matrix sites x cells of DP); the healthy cell (last column) is dropped by default"""
     op = gzip.open if str(path).endswith(".gz") else open
     names, pos, rows = None, [], []
+    has_bulk = False                                      # --bulk-depth: the last column is the normal bulk sample, after the healthy cell
     with op(path, "rt", errors="ignore") as fh:
         for line in fh:
+            if line.startswith("##SAMPLE=") and "Normal bulk" in line:
+                has_bulk = True
             if line.startswith("#CHROM"):
                 names = line.rstrip("\n").split("\t")[9:]
             elif line[:1].isdigit() and "\t" in line:
@@ -41,6 +44,8 @@ def read_vcf_depth(path, with_healthy=False):
     if names is None or not rows:
         sys.exit("no sites with reads were found in %s (are reads simulated, option -C, and is it the VCF?)" % path)
     d = np.array(rows, dtype=float)
+    if has_bulk:                                          # the bulk sample is not a cell
+        names, d = names[:-1], d[:, :-1]
     if not with_healthy:
         names, d = names[:-1], d[:, :-1]
     return names, np.array(pos), d

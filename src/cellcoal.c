@@ -459,6 +459,7 @@ static void ObserveGenomes (int dataSetNum, long int *seed)
 	else
 		numSNVs = CountAllelesInObservedGenotypes ();
 	WriteArtifacts (dataSetNum);	/* --artifact-rate: the events of the replicate */
+	WriteSamples (dataSetNum);		/* samples.tsv: the type of each sample of the VCF */
 	}
 
 
@@ -529,7 +530,7 @@ static void FreeReplicate (int dataSetNum)
 	if (doGeneticSignatures == YES)
 		FreeTriNucleotides ();
 	/* the per-cell structures (allocated at every replicate, with or without NGS) */
-	for (i=0; i<numCells+1; i++)
+	for (i=0; i<numCells+2; i++)
 		{
 		free (cell[i].doublet);
 		free (cell[i].site);

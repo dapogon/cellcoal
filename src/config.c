@@ -20,7 +20,7 @@ static const ExtraOpt extraOpts[] = { READ_OPTS(X_STRUCT) {NULL, NULL, 0, 0, NUL
 static void CfgError (const char *path, const char *msg, const char *what);
 #define X_NAMES(key, opt, flag, kind, var, def) {#key, flag},
 
-static char extraGiven[64];
+static char extraGiven[96];
 
 /* 1 if the long option of the table (--read-len, --dup-mean ...) was given on the command line or in the configuration file */
 int ExtraOptionGiven (const char *opt)
@@ -57,7 +57,7 @@ static int ExtraBoolFlag (int flag)
 /* options of the table whose value may be 0 (the range is checked later), and the one that may be negative */
 static int ExtraZeroAllowed (const char *opt)
 	{
-	static const char *zero[] = {"--bulk-depth", "--seg-loss-rate", "--seg-gain-rate", "--qual-sd", "--strand-bias", "--dup-mean", "--off-target", "--clone-death", NULL};
+	static const char *zero[] = {"--bulk-depth", "--bulk-tumor", "--seg-loss-rate", "--seg-gain-rate", "--qual-sd", "--strand-bias", "--dup-mean", "--off-target", "--clone-death", NULL};
 	int	k;
 
 	for (k=0; zero[k]; k++)

@@ -63,5 +63,7 @@
 	X(artifact_rate,  "--artifact-rate",  '\273', 2, artifactRate, 0)   \
 	X(artifact_cell_var, "--artifact-cell-var", '\274', 2, artifactCellVar, 0)  \
 	X(artifact_frac,  "--artifact-frac",  '\275', 2, artifactFrac, 0.9)  \
-	X(artifact_frac_var, "--artifact-frac-var", '\276', 2, artifactFracVar, 0.01)
+	X(artifact_frac_var, "--artifact-frac-var", '\276', 2, artifactFracVar, 0.01) \
+	X(bulk_tumor,     "--bulk-tumor",     '\277', 2, bulkTumor,  0)    \
+	X(bulk_name,      "--bulk-name",      '\300', 3, bulkName,   0)
 #endif

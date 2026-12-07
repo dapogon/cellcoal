@@ -97,6 +97,8 @@ char				*vcfFieldsSpec = "";	/* --vcf-fields: the FORMAT fields of the VCF with 
 unsigned			vcfFieldMask = VCF_DEFAULT;
 double				insertMean = 400.0, insertSd = 60.0, bulkDepth = 0.0, dupMean = 0.3, qualSd = 0.0, qualSlope = 0.0, strandBias = 0.0;
 char				*contigName = "chr1";
+double				bulkTumor = 0.0;		/* --bulk-tumor: fraction of tumor cells in the normal bulk sample of the VCF */
+char				*bulkName = "";		/* --bulk-name: name of that sample (empty: bulk) */
 double				gainSd = 0.0;	/* --gain-sd: standard deviation of the log amplification gain of a haplotype (0 = off) */
 double				lossRate = 0.0, gainRate = 0.0, segLen = 1000.0, segLossLen = 0.0, segGainLen = 0.0;	/* --seg-loss-rate, --seg-len: copy-number losses of segments (rate per genome and generation, mean length in sites) */
 int					doPhase = 0;

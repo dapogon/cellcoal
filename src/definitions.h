@@ -14,7 +14,7 @@
 #define PROGRAM_NAME            "CellCoal"
 #define PROGRAM_NAME_UPPERCASE	"CELLCOAL"
 #define PROGRAM_NAME_LOWERCASE	"cellcoal"
-#define VERSION_NUMBER          "version 2.9.0"
+#define VERSION_NUMBER          "version 2.10.0"
 
 #define	MAX_NAME                1024
 #define	MAX_LINE                500000

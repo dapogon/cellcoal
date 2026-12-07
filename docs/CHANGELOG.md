@@ -2,6 +2,9 @@
 
 Every release has its own file with all the details (`docs/CHANGES-X.Y.Z.md`); this page lists them, newest first. The README has a short summary of each series.
 
+## 2.10.0
+Normal bulk sample with read counts: `--bulk-depth` adds a `bulk` column to the VCF (healthy genome, germline genotype in TG, sequencing error only), `--bulk-tumor` mixes in tumor cells, `--bulk-name`; `samples.tsv` with the type of each sample. See CHANGES-2.10.0.
+
 ## 2.9.0
 `--artifact-rate`: early PTA artifacts on one haplotype (opt-in), with `--artifact-cell-var`, `--artifact-frac` and `--artifact-frac-var`; `artifacts.tsv` and `INFO/ARTIFACT`. See CHANGES-2.9.0.
 

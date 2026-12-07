@@ -92,6 +92,8 @@ void 	WriteRunRecord (double wallSecs, double cpuSecs);
 int 	VCFSitePasses (int j);
 FILE *	OpenVCF (const char *path);
 void 	CloseVCF (FILE *fp);
+void 	BulkSiteGL (CellSiteStr *c, double *glOut);
+void 	WriteSamples (int replicate);
 void 	SiteReadCounts (CellSiteStr *cellstr, int cell, int site, double *probs, double **ngsEij, double **ampEijmat, double **ampEijpat, long int *seed);
 void 	GenotypeLikelihoods (CellSiteStr *cellstr, int site, double **ngsEij, double **ampEijmat, double **ampEijpat, double *glOut);
 void	BuildAmpMatrices (CellSiteStr *c, int j, double **ampMat, double **ampPat);
@@ -488,6 +490,12 @@ int					RegionPickSite (const int *sites, int n, long int *seed);
 void				SiteRateMultipliers (long int *seed);
 void				RegionRatesInfo (FILE *fp);
 extern char				*contigName;
+extern double			bulkTumor;
+extern char				*bulkName;
+/* --bulk-depth with read counts: one more sample in the VCF (the healthy genome, optionally with tumor cells), stored as cell number numCells+1 */
+#define BULK_COUNTS	(bulkDepth > 0.0 && doNGS == YES && doBam == NO && doFastq == NO)
+#define BULKI		(numCells + 1)
+#define BULK_NAME	((bulkName != NULL && bulkName[0] != '\0') ? bulkName : "bulk")
 extern int					gainOn;
 void		BuildGain (long int *seed);
 void		FreeGain (void);

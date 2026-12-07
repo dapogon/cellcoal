@@ -25,6 +25,7 @@ static const struct { const char *name, *what; } groupInfo[] =
 	{"cell-corr",     "correlations between the parameters of the cells (-1 to 1)"},
 	{"call-filter",   "which sites are written to the VCF, CATG and PILEUP files (read counts)"},
 	{"artifacts",     "early amplification (PTA) artifacts on one haplotype, opt-in (read counts and reads)"},
+	{"bulk",          "normal bulk sample (healthy genome, optionally with tumor cells): one more sample of the VCF with read counts, normal.bam with reads"},
 	{"reads",         "paired-end read simulator (needs coverage; at least bam or fastq)"},
 	{"demes",         "structured coalescent: tumor regions (demes) founded by colonization from a source deme (no continuous migration)"},
 	{"clones",        "clones of different fitness (growth rate) in one tumor, sampled at random (all the options of the model are inside --clones; -e, -g, -K and -L are not used)"},
@@ -135,6 +136,9 @@ static const GroupKey groupKeys[] =
 	{"reads", "seq-context", 'S', "--seq-context", "file with the error multiplier of trinucleotide contexts (e.g. GGC 4)"},
 	{"reads", "strand-bias",'S', "--strand-bias", "fraction of the amplification errors seen on one strand only (0 to 1)"},
 	{"reads", "bulk-depth", 'S', "--bulk-depth", "also simulate a bulk healthy sample (normal.bam) at this depth"},
+	{"bulk", "depth",   'S', "--bulk-depth", "depth of the normal bulk sample: a column of the VCF (read counts: germline genotype, sequencing error only) or normal.bam (reads)"},
+	{"bulk", "tumor",   'S', "--bulk-tumor", "fraction of tumor cells in the bulk, from 0 up to 1 (read counts only; default 0: healthy genome only)"},
+	{"bulk", "name",    'S', "--bulk-name", "name of the bulk sample in the VCF (read counts only; default bulk)"},
 
 	{"chromosome", "blocks",       'S', "--blocks", "number of blocks of the chromosome (the sites option gives the sites per block)"},
 	{"chromosome", "fasta",        'S', "--fasta", "reference FASTA (plain or .gz)"},

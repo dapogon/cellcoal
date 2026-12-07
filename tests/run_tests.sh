@@ -2155,6 +2155,85 @@ P
 "$BIN" -n1 -s3 -l1000 -u1e-6 -e1000 --artifact-rate 1e-5 -oar4 >AR4.txt 2>&1; [ $? -ne 0 ] && grep -q "needs read counts" AR4.txt && ok "--artifact-rate needs -C or reads" || bad "--artifact-rate without -C"
 "$BIN" $AC --artifact-rate 1e-5 --artifact-frac-var 0.3 -oar5 >AR5.txt 2>&1; [ $? -ne 0 ] && grep -q "frac\*(1-frac)" AR5.txt && ok "a variance of the fraction that a Beta cannot have is refused" || bad "--artifact-frac-var"
 cd "$ROOT"
+echo "2g75. --bulk-depth with read counts: normal bulk sample in the VCF (germline genotype, optional tumor fraction)"
+cd "$TMP" && mkdir -p bk && cd bk
+BC="-n1 -s20 -l100000 -u1e-6 -e10000 -c1e-3 -C10 -D0.2 -E0.001 -#7"
+"$BIN" $BC -obk0 >/dev/null 2>&1
+"$BIN" $BC --bulk-depth 30 -obk1 >/dev/null 2>&1
+"$BIN" $BC --bulk-depth 30 --bulk-tumor 0.1 -obk2 >/dev/null 2>&1
+"$BIN" $BC --bulk depth=30,tumor=0.1 -obk3 >/dev/null 2>&1
+"$BIN" $BC --bulk-depth 30 --bulk-tumor 0.1 --bulk-name NORMAL -obk4 >/dev/null 2>&1
+python3 -I - <<'P' && ok "bulk normal: column after the outgroup, depth, germline heterozygotes with TG, no tumor alleles without --bulk-tumor, VAF f*alt/2n with it, cells unchanged" || bad "bulk normal content"
+import sys
+def load(f):
+    hdr, H, R = [], None, []
+    for l in open(f):
+        if l.startswith("#CHROM"):
+            H = l.rstrip("\n").split("\t")
+        elif l.startswith("#"):
+            hdr.append(l)
+        elif H and l.count("\t") > 8:
+            R.append(l.rstrip("\n").split("\t"))
+    return hdr, H, R
+h0, H0, R0 = load("bk0/vcf")
+h1, H1, R1 = load("bk1/vcf")
+h2, H2, R2 = load("bk2/vcf")
+assert H1[-2:] == ["outgcell", "bulk"] and H1[:-1] == H0, H1[-3:]
+assert any(l.startswith("##SAMPLE=<ID=bulk") and "Normal bulk" in l for l in h1) and any("TumorFraction=0.1" in l for l in h2)
+assert [r[1] for r in R0] == [r[1] for r in R1] == [r[1] for r in R2]
+fm = R1[0][8].split(":")
+iRC, iDP, iTG, iGT = fm.index("RC"), fm.index("DP"), fm.index("TG"), fm.index("GT")
+nc = len([h for h in H1 if h.startswith("cell")])
+# the cells do not change when the bulk is added
+rcs = lambda r: [x.split(":")[iRC] for x in r[9:9 + nc + 1]]
+assert all(rcs(a) == rcs(b) for a, b in zip(R0, R2))
+f = lambda r, i, k: r[i].split(":")[k]
+dp = [int(f(r, -1, iDP)) for r in R1]
+assert 28 < sum(dp) / len(dp) < 32, sum(dp) / len(dp)
+germ = [r for r in R1 if "GERMLINE" in r[7]]
+assert len(germ) > 40, len(germ)
+assert all(len(set(f(r, -1, iTG).split("|"))) == 2 and len(set(f(r, -1, iGT).split("|"))) == 2 for r in germ)
+vaf = []
+for r in germ:
+    rc = [int(x) for x in f(r, -1, iRC).split(",")]
+    vaf.append(1 - rc["ACGT".index(r[3])] / sum(rc))
+assert 0.42 < sum(vaf) / len(vaf) < 0.58, sum(vaf) / len(vaf)
+som = [r for r in R1 if "SOMATIC" in r[7]]
+assert som and all(f(r, -1, iTG) == r[3] + "|" + r[3] and sum(int(x) for x in f(r, -1, iRC).split(",")) == int(f(r, -1, iDP)) for r in som)
+def altreads(r):
+    rc = [int(x) for x in f(r, -1, iRC).split(",")]
+    return sum(rc) - rc["ACGT".index(r[3])]
+e = sum(altreads(r) for r in som) / (30.0 * len(som))
+assert 0.0007 < e < 0.0013, e	# without contamination the alternate reads are the sequencing errors (0.001)
+# with 10% of tumor cells: alternate reads = depth * f * (alternate alleles of the tumor cells) / (2 cells)
+obs = exp = 0.0
+for r in R2:
+    if "SOMATIC" not in r[7]:
+        continue
+    alt = sum(sum(1 for a in f(r, i, iTG).split("|") if a != r[3]) for i in range(9, 9 + nc))
+    rc = [int(x) for x in f(r, -1, iRC).split(",")]
+    d = sum(rc)
+    p = 0.1 * alt / (2 * nc)				# share of the alternate allele in the DNA
+    obs += d - rc["ACGT".index(r[3])]
+    exp += d * ((1 - p) * 0.001 + p * (1 - 0.001 / 3))	# reads that are not the reference: errors of the reference templates, and the alternate templates that stay
+assert exp > 100 and 0.9 < obs / exp < 1.1, (obs, exp)
+P
+python3 -I - <<'P' && ok "--bulk depth=,tumor= is the same as the options; --bulk-name names the column" || bad "bulk group / name"
+import sys
+a = [l for l in open("bk2/vcf") if not l.startswith("##filedate")]
+b = [l for l in open("bk3/vcf") if not l.startswith("##filedate")]
+c = open("bk4/vcf").read().split("\n")
+assert a == b
+assert [l for l in c if l.startswith("#CHROM")][0].split("\t")[-1] == "NORMAL"
+P
+[ "$(tr '\n\t' '  ' < bk1/samples.tsv)" = "sample type cell0001 tumour cell0002 tumour cell0003 tumour cell0004 tumour cell0005 tumour cell0006 tumour cell0007 tumour cell0008 tumour cell0009 tumour cell0010 tumour cell0011 tumour cell0012 tumour cell0013 tumour cell0014 tumour cell0015 tumour cell0016 tumour cell0017 tumour cell0018 tumour cell0019 tumour cell0020 tumour outgcell healthy bulk bulk_normal " ] && [ "$(tail -1 bk4/samples.tsv)" = "$(printf 'NORMAL\tbulk_normal')" ] && ok "samples.tsv gives the type of every sample of the VCF (tumour, healthy, bulk_normal)" || bad "samples.tsv"
+"$BIN" $BC --bulk-tumor 0.1 -obk5 >BK5.txt 2>&1; [ $? -ne 0 ] && grep -q "need --bulk-depth" BK5.txt && ok "--bulk-tumor without --bulk-depth is refused" || bad "--bulk-tumor alone"
+"$BIN" $BC --bulk-depth 30 --bulk-tumor 1 -obk6 >BK6.txt 2>&1; [ $? -ne 0 ] && grep -q "has to be from 0 up to" BK6.txt && ok "--bulk-tumor of 1 or more is refused" || bad "--bulk-tumor range"
+"$BIN" $(echo $BC | sed 's/-E0.001/-E0/') --bulk-depth 30 --bulk-tumor 0.1 -obk10 >BK10.txt 2>&1; [ $? -ne 0 ] && grep -q "needs a sequencing error" BK10.txt && ok "--bulk-tumor without sequencing error is refused" || bad "--bulk-tumor with -E0"
+"$BIN" -n1 -s5 -l1000 -u1e-6 -e1000 --bulk-depth 30 -obk7 >BK7.txt 2>&1; [ $? -ne 0 ] && grep -q "needs read counts" BK7.txt && ok "--bulk-depth needs read counts or reads" || bad "--bulk-depth without -C"
+"$BIN" $BC --bulk-depth 30 -0 -Z -obk8 >BK8.txt 2>&1; [ $? -ne 0 ] && grep -q "no-vcf" BK8.txt && ok "--bulk-depth with read counts cannot be combined with no-vcf" || bad "--bulk-depth with -Z"
+"$BIN" -n1 -s4 -l3000 -u1e-6 -e1000 -C10 --bulk-depth 30 --bulk-tumor 0.1 --bam -obk9 >BK9.txt 2>&1; [ $? -ne 0 ] && grep -q "options of the read counts" BK9.txt && ok "--bulk-tumor is refused in the reads mode" || bad "--bulk-tumor with --bam"
+cd "$ROOT"
 
 [ $fail -eq 0 ] && echo "All tests passed" || echo "Some tests FAILED"
 exit $fail

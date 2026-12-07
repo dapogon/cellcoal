@@ -475,7 +475,7 @@ static void VCFCellFields (FILE *fp, CellSiteStr *cs, const double *glp, Doublet
 	Geno	exM[MAX_COPIES], exP[MAX_COPIES];
 	int		nM = 0, nP = 0, e;
 
-	if (copyGainOn == YES)
+	if (copyGainOn == YES && cellIdx >= 0)	/* cellIdx < 0: the bulk normal sample, which has no copy-number events */
 		{
 		if (cs->trueMaternalAllele != DELETION)
 			nM = ExtraCopies (cellIdx, MATERNAL, siteIdx, exM);
@@ -604,6 +604,13 @@ static void VCFSiteLine (FILE *fp, int j)
 		const double *glp = GetSiteGL (i, j, glbuf);
 		VCFCellFields (fp, &CS(i,j), glp, cell[i].doublet ? &CD(i,j) : NULL, cell[i].hasDoublet, &allSites[j], referenceAllele, npairs, pa1, pa2, i, j);
 		}
+	if (BULK_COUNTS)	/* --bulk-depth: the normal bulk sample is the last column */
+		{
+		double glbuf[GL_NUM];
+
+		BulkSiteGL (&CS(BULKI,j), glbuf);
+		VCFCellFields (fp, &CS(BULKI,j), glbuf, NULL, NO, &allSites[j], referenceAllele, npairs, pa1, pa2, -1, j);
+		}
 	}
 	}
 
@@ -666,6 +673,10 @@ static void PrintVCFHeader (FILE *fp)
 		fprintf (fp,"\n##FORMAT=<ID=TG,Number=1,Type=String,Description=\"True genotype (considers DEL; ignores ADO/doublets%s\">", CN_EVENTS ? "); with copy-number events it lists the alleles of all the copies, the maternal ones first" : "");
 	if (CN_EVENTS && VCFHAS(VCF_CN))
 		fprintf (fp,"\n##FORMAT=<ID=CN,Number=1,Type=String,Description=\"True number of copies of the maternal and the paternal haplotype\">");
+	if (BULK_COUNTS)
+		fprintf (fp,"\n##SAMPLE=<ID=%s,Description=\"Normal bulk sample: germline genotype of the healthy genome%s, depth %g, sequencing error only (no amplification, no dropout); TG is the germline genotype\">", BULK_NAME, (SNPrate > 0.0) ? " (with the SNPs of -c)" : "", bulkDepth);
+	if (BULK_COUNTS && bulkTumor > 0.0)
+		fprintf (fp,"\n##SAMPLE=<ID=%s,TumorFraction=%g>", BULK_NAME, bulkTumor);
 	fprintf (fp,"\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT");
 	
 	if (doUserTree == NO)
@@ -680,6 +691,8 @@ static void PrintVCFHeader (FILE *fp)
 			fprintf (fp,"\t%s", cellNames[i]);
 		if (numOutgroup == 1) fprintf (fp,"\t%s", outCellName);
 		}
+	if (BULK_COUNTS)
+		fprintf (fp,"\t%s", BULK_NAME);
 	}
 
 /* Builds the lines of the given sites in memory (in parallel when there are several threads) and writes them to out in order */
@@ -1087,6 +1100,38 @@ void SetupCellCoverage (long int *seed)
 		}
 	if (covAdoCorr != 0.0 || covDoubletCorr != 0.0 || adoDoubletCorr != 0.0 || cellAmpMean != NULL || (cellArtRate != NULL && artifactCellVar > 0.0) || (meanDoubletRate > 0.0 && (doBam || doFastq)))
 		WriteCellParams (adoReplicate);
+	}
+
+/********************* WriteSamples  ************************/
+/* samples.tsv: the type of every sample of the VCF with read counts (NAME<TAB>TYPE: tumour, healthy for the outgroup cell, bulk_normal for --bulk-depth),
+   the convention of CellPars and CellMAPLE (--samples, --cell-types). It is the same for all the replicates, so it is written once (with the first replicate). */
+void WriteSamples (int replicate)
+	{
+	char	path[4*MAX_NAME];
+	FILE	*fp;
+	int		i;
+
+	if (replicate != 0 || doNGS == NO || doBam == YES || doFastq == YES || doPrintVCF == NO)
+		return;
+	snprintf (path, sizeof(path), "%s/samples.tsv", resultsDir);
+	if ((fp = fopen (path, "w")) == NULL)
+		{
+		fprintf (stderr, "Can't open \"%s\"\n", path);
+		return;
+		}
+	fprintf (fp, "sample\ttype\n");
+	for (i=0; i<numCells; i++)
+		{
+		if (doUserTree == NO)
+			fprintf (fp, "%s%04d\ttumour\n", inCellName, i+1);
+		else
+			fprintf (fp, "%s\ttumour\n", cellNames[i]);
+		}
+	if (numOutgroup == 1)
+		fprintf (fp, "%s\thealthy\n", outCellName);
+	if (BULK_COUNTS)
+		fprintf (fp, "%s\tbulk_normal\n", BULK_NAME);
+	fclose (fp);
 	}
 
 /********************* SetupDoublets  ************************/

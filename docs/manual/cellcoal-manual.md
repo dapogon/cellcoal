@@ -67,7 +67,7 @@ It simulates one replicate (`-n1`) of a sample of 6 tumour cells (`-s6`), plus a
 | File | Content |
 |:--|:--|
 | `snv_gen` | the genotypes of the variable sites (option `-1`) |
-| `trees` | the genealogy of the cells, in Newick format, with the branch lengths in expected mutations per site, which is the time multiplied by the mutation rate (option `-6`) |
+| `trees` | the genealogy of the cells, in Newick format, with the branch lengths in expected mutations per site and haplotype, which is the time in generations multiplied by the mutation rate `-u` (option `-6`; the maternal and the paternal haplotype evolve independently, so the diploid genome of a cell receives twice that number) |
 | `log` | what the program did, with the version, the options, the seed and the time |
 | `run.json` | the same record in a format that is easy to read from a script; a run can be repeated with `cellcoal --config First/run.json` |
 
@@ -248,7 +248,9 @@ CellCoal produces data in one of three ways, and each option belongs to one or m
 | `-G` genotyping error | yes | no | no |
 | `-C`, `-J`, `-A`, `-E`, `-X`, `--gain-sd/--gain-len`, `--amp-signature`, `--amp-cell-var`, `--cov-ado-corr` | no | yes | yes |
 | `-V`, `-O`, `-R`, `-I`, `-B`, `--cov-doublet-corr`, `--ado-doublet-corr`, `--min-alt-reads`, `--min-alt-vaf`, `-M`, `--coverage`, `--fast`, `-8`, `-9`, `-0`, `--bcf`, `-z`, `-Z` | no | yes | no |
-| `--bam`, `--fastq`, `--read-len`, `--insert-mean`, `--insert-sd`, `--dup-mean`, `--bulk-depth`, `--qual-sd`, `--qual-slope`, `--strand-bias`, `--seq-context`, `--damage`, `--indel-rate`, `--indel-ins`, `--indel-len`, `--indel-max`, `--homopolymer-error` | no | no | yes |
+| `--bam`, `--fastq`, `--read-len`, `--insert-mean`, `--insert-sd`, `--dup-mean`, `--qual-sd`, `--qual-slope`, `--strand-bias`, `--seq-context`, `--damage`, `--indel-rate`, `--indel-ins`, `--indel-len`, `--indel-max`, `--homopolymer-error` | no | no | yes |
+| `--bulk-depth` (the normal bulk: a column of the VCF with read counts, `normal.bam` with reads) | no | yes | yes |
+| `--bulk-tumor`, `--bulk-name` | no | yes | no |
 | `--blocks`, `--fasta`, `--region`, `--germline-vcf`, `--germline-pop`, `--region-rates` | no | yes | yes |
 
 Where two options look alike they do different things: `-M` keeps the sites whose **pooled** VAF (all the cells together) is at least M, whereas `--min-alt-reads` and `--min-alt-vaf` keep the sites where some **cell** has a call supported by enough reads; `-D/-P/-Q` set how much allelic dropout there is and `--ado-block` how it is spread along the genome (in contiguous segments). `-F` (parameter file) and `-U` (diploid genome in FASTA) are older: `--config` reads the options from a JSON or YAML file, and `--fasta` with `--region` and `--germline-vcf` gives a real reference.
@@ -424,7 +426,7 @@ In a Wright-Fisher population a generation is one round of reproduction, so the 
 | Trees file | Newick, one tree per line, each ending in `;` and a new line. The replicate *i* uses the tree *i*; a file with one tree is used by all the replicates, and a file with several needs at least as many trees as replicates |
 | Tree | rooted and binary, with the tumor cells only (CellCoal adds the healthy cell as outgroup; `--no-outgroup` removes it). All the trees have the same number of cells, and `-s` is ignored (the cells are the leaves) |
 | Cell names | letters and numbers (`cell0001`, `cell0002`, ...); they are the names in the outputs |
-| Branch lengths | **expected number of mutations per site**, not time: CellCoal does not multiply them by `-u`. A program that works in generations multiplies them by its mutation rate (`--mutation-rate` in `cellforward`) |
+| Branch lengths | **expected number of mutations per site and haplotype** (a diploid site has two, and every mutation falls on one of them), not time: CellCoal does not multiply them by `-u`. A program that works in generations multiplies them by its mutation rate (`--mutation-rate` in `cellforward`) |
 | Clones table (optional) | `clones.tsv` with the columns `replicate`, `cell`, `clone`, ... (the names of the cells are those of the tree). `cellcoal -T` does not read it yet; it is for the analysis of the results |
 
 This format will not change without a note in the changes of the version.
@@ -482,7 +484,7 @@ CellCoal implements several types of **single-nucleotide mutation models (option
 
 $$ E\left( \text{number of mutations} \right) = \Theta \sum_{i=1}^{n-1} \frac{1}{i} $$
 
-where $\Theta$ = 4*N*$\mu$*L*, being *N* the **effective population size (option –e)**, $\mu$ the **mutation rate per site per generation (option -u)**, and *L* the **number of sites (option -l).** This expectation is reported in the log file (when the genealogy is constant in size) and does not include the mutations that occur on the branch leading to the healthy (outgroup) cell or on the transforming branch, so the observed mean number of mutation events is higher when those branches are present (see options -k and -q). Alternatively, it is also possible to specify a **fixed number of mutations** **(option -j)** to take place along the genealogy.
+where $\Theta$ = 4*N*$\mu$*L*, being *N* the **effective population size (option –e)**, $\mu$ the **mutation rate per site per generation and per haplotype, that is, per copy of the site (option -u); a diploid site has twice that rate, and every mutation falls on one of the two haplotypes**, and *L* the **number of sites (option -l).** This expectation is reported in the log file (when the genealogy is constant in size) and does not include the mutations that occur on the branch leading to the healthy (outgroup) cell or on the transforming branch, so the observed mean number of mutation events is higher when those branches are present (see options -k and -q). Alternatively, it is also possible to specify a **fixed number of mutations** **(option -j)** to take place along the genealogy.
 
 The specific sites where the ISM mutations occur are selected uniformly along the genome, unless mutational signatures are requested (see below). The particular branches of the cell genealogy where mutations are located are selected according to their lengths. That is, longer branches will receive more mutations on average.
 
@@ -675,6 +677,30 @@ cellcoal -n1 -s25 -l1000000 -e10000 -u1e-7 -b1 -c1e-3 -S2 1 0.4 2 0.6 --signatur
 ```
 
 Checks: with read counts (20 cells, 500 kb, 30X, rate 1e-5, `--amp-signature pta`, fraction 0.9) the 111 events had a mean VAF of the artifact base of 0.453 and 74% were C>T or G>A; with reads (3 cells, 60 kb, 30X, rate 1e-4) the 18 events had a mean VAF of 0.446 in the BAM files (one simulation each).
+
+**A normal bulk sample (`--bulk-depth`, `--bulk-tumor`, `--bulk-name`).** A caller or a phylogenetic method that roots the tree in the germline needs the normal sample that real data have. With read counts, `--bulk-depth D` adds **one more sample to the VCF**, after the healthy cell (`outgcell`): the reads of a bulk of the healthy genome at depth D, with the same fields as the cells (GT, DP, RC, G10, PL...). It is a mixture of many healthy cells, so it has no dropout, no amplification and no doublets, only the sequencing error `-E` (and `-X`); the depth is Poisson with mean D (all the reads of the site together; the variation of the depth of the cells, `-V`, `-O`, `-J`, does not apply) and the genotype likelihoods are those of the sequencing-error model alone (GATK). The true genotype (TG) is the **germline genotype**: the root of the genealogy with the SNPs of `-c`, which are heterozygous and are listed with `INFO/GERMLINE`. It is not the genotype of the `outgcell`, which is a healthy cell with its own private mutations (the branch `-q`) and its own dropout.
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--bulk-depth D` | mean depth of the normal bulk sample (a column of the VCF with read counts; `normal.bam` with reads) | 0 (none) |
+| `--bulk-tumor F` | fraction of tumor cells in the bulk, from 0 up to 1 (not included); read counts only; needs `-E` greater than 0 | 0 (healthy genome only) |
+| `--bulk-name NAME` | name of the sample in the VCF header (the line `##SAMPLE` describes it) | bulk |
+
+With `--bulk-tumor F` a fraction F of the DNA comes from the tumor cells, all the cells of the sample in equal parts, each with the DNA of its copies (so a deletion or a gain changes the local proportion). The somatic mutations of the cells then appear in the bulk at a VAF of F times the fraction of the alleles of the cells that carry them (for a clonal heterozygous mutation, F/2), which is how a normal contaminated by the tumor looks and lets one measure how many clonal mutations are lost when the bulk is used to remove the germline. The bulk does not decide which sites are in the VCF (the cells do), but its reads are included in the ALT column. The cells of the other samples are the same with and without the bulk, because its reads are simulated after theirs. With read counts and a VCF, CellCoal also writes `samples.tsv` in the results folder (`sample` and `type`: `tumour` for the cells, `healthy` for the `outgcell`, `bulk_normal` for the bulk), the file of types that CellPars and CellMAPLE read (`--samples`, `--cell-types`). It works with `--keep-true-sites`, `--min-alt-reads` and the rest of the outputs of read counts; it needs the VCF (not `--output no-vcf`) and the plotting tools skip it. With reads, `--bulk-depth` still writes the healthy genome as `normal.bam` (section 5.5) and `--bulk-tumor` is not available.
+
+```
+cellcoal -n1 -s20 -l100000 -e10000 -u1e-6 -c1e-3 -C10 -D0.2 -E0.001 --bulk depth=30,tumor=0.05 --keep-true-sites
+```
+
+Checks (20 cells, 100 kb, `-u1e-6 -e10000 -c1e-3 -C10 -D0.2 -E0.001`, bulk depth 30, one simulation each; the alternate reads are those of the bulk at the 25,581 sites of the VCF without germline flag):
+
+| `--bulk-tumor` | Mean depth of the bulk | Germline sites called heterozygous in the bulk | Mean VAF at the germline sites | Alternate reads at the somatic sites: observed | Alternate reads expected from F, the cells and the error | Somatic sites where the bulk GT is not 0\|0 |
+|---|---|---|---|---|---|---|
+| 0 | 30.05 | 116 of 116 | 0.514 | 755 | 769 | 0 |
+| 0.02 | 30.05 | 116 of 116 | 0.513 | 1,782 | 1,717 | 11 |
+| 0.1 | 30.05 | 116 of 116 | 0.514 | 5,613 | 5,511 | 304 |
+
+The expected alternate reads of a site are depth times ((1 - p) E + p (1 - E/3)), where p is F times the fraction of the alleles of the cells that carry the alternate allele (the true genotypes of the cells), and the alternate reads are those that are not the reference.
 
 ### 5.4.5 Sequencing error
 
@@ -1243,6 +1269,10 @@ COSMIC-format profile of the errors (section 5.4.4); needs `-A` and read counts.
 
 Opt-in artifacts that cover a whole haplotype of a cell at a few sites (section 5.4.4); need read counts or reads. Group `--artifacts rate,cell-var,frac,frac-var`, for example `--artifacts rate=5e-6,frac=0.9`.
 
+**--bulk-depth D, --bulk-tumor F, --bulk-name NAME: normal bulk sample**
+
+With read counts, the normal bulk sample (the healthy genome, optionally mixed with a fraction F of the tumor cells) as one more sample of the VCF; with reads, `normal.bam` (section 5.5). Group `--bulk depth,tumor,name`, for example `--bulk depth=30,tumor=0.05`. See section 5.4.4.
+
 **--gain-sd S, --gain-len L: amplification gain along the genome**
 
 Log-standard deviation and mean segment length of the lognormal gain of every haplotype and cell (section 5.4.3); needs read counts. Group `--amplification gain-sd,gain-len`.
@@ -1342,7 +1372,7 @@ These options need read counts (`-C`) and diploid DNA, and are described in sect
 | `--targets FILE`, `--off-target F` | `targets`, `off-target` | BED of target regions: targeted sequencing (scWES, panels); `-C` is the depth of the targets and `--off-target` the relative depth elsewhere (default 0.05) |
 | `--homopolymer-error P` | `homopolymer-error` | sequencing indel errors in homopolymers of 3 or more bases: probability P times (length - 2) per run, per read (0; e.g. 0.001) |
 | `--strand-bias P` | `strand-bias` | fraction of the amplification errors seen on one strand only (0) |
-| `--bulk-depth D` | `bulk-depth` | also simulate a healthy bulk sample (`normal.bam`) at depth D |
+| `--bulk-depth D` | `bulk-depth` | also simulate a healthy bulk sample at depth D: `normal.bam` with reads, a column of the VCF with read counts (section 5.4.4) |
 
 ## 6.8 Chromosome parameters
 
@@ -1551,7 +1581,7 @@ The keys are the option letters (`"s": 20`, `"A": [0.05, 0.01, 0]`, `"1": true`)
 
 `--help` lists every option by sections and, at the end, the key of the configuration file of each one (e.g. `amplification_error` for `-A`). Examples for the three modes: `examples/config.genotypes.yaml`, `examples/config.readcounts.yaml` and `examples/config.reads.yaml`.
 
-Related options can also be given as one grouped option, `--GROUP key=value,key,...`, where `:` separates several numbers. The groups are `--tree`, `--mutation`, `--substitution`, `--ado`, `--errors`, `--amplification`, `--depth`, `--cell-corr`, `--call-filter`, `--artifacts`, `--reads`, `--chromosome` and `--output`. For example, `--ado cells=0.1:0.001,sites=0.2:0.01 --depth mean=20,cells=0.3 --output snv-genotypes,vcf-gz` is the same as `-P0.1 0.001 -Q0.2 0.01 -C20 -J0.3 -1 -z`. The single-letter options keep working and give identical results; `--help` lists every group, its keys, and the single-letter equivalent of each key. The group names can be used as keys in configuration files.
+Related options can also be given as one grouped option, `--GROUP key=value,key,...`, where `:` separates several numbers. The groups are `--tree`, `--mutation`, `--substitution`, `--ado`, `--errors`, `--amplification`, `--depth`, `--cell-corr`, `--call-filter`, `--artifacts`, `--bulk`, `--reads`, `--chromosome` and `--output`. For example, `--ado cells=0.1:0.001,sites=0.2:0.01 --depth mean=20,cells=0.3 --output snv-genotypes,vcf-gz` is the same as `-P0.1 0.001 -Q0.2 0.01 -C20 -J0.3 -1 -z`. The single-letter options keep working and give identical results; `--help` lists every group, its keys, and the single-letter equivalent of each key. The group names can be used as keys in configuration files.
 
 Errors in the file are reported with the line and column and the text of the line, and a misspelled key suggests the closest option name:
 

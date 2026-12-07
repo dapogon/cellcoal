@@ -33,7 +33,7 @@ void AllocateCellStructure(void)
 		siteGL = (double**) Checked (calloc(numSites, sizeof(double*)), "Could not allocate the siteGL structure\n");
 		}
 
-	cell = (CellStr*) calloc(numCells+1, sizeof(CellStr));
+	cell = (CellStr*) calloc(numCells+2, sizeof(CellStr));	/* the last one is the bulk sample (--bulk-depth with read counts) when there is one */
 	if (!cell)
 		{
 		fprintf (stderr, "Could not allocate cell (%zu)\n", (numCells+1) * sizeof(CellStr));
@@ -57,7 +57,7 @@ void AllocateCellStructure(void)
 		if (b > numSites) b = numSites;
 		streamBlock = (int) b;
 		}
-	for (i=0; i<numCells+1; i++)
+	for (i=0; i<numCells+1+(BULK_COUNTS ? 1 : 0); i++)
 		{
 		cell[i].site  = (CellSiteStr*) calloc ((streamMode == YES) ? streamBlock : numSites, sizeof(CellSiteStr));
 		if (!cell[i].site)
@@ -93,14 +93,21 @@ static void TotalReadCountsAtSite (int j)
 		}
 	
 	numAltAlleles = 0;
-	if (countReadsA > 0 && allSites[j].referenceAllele != A)
+	{
+	/* the ALT column lists the alleles seen in any sample, the bulk normal sample (--bulk-depth) included */
+	int		bulkRC[4] = {0, 0, 0, 0};
+
+	if (BULK_COUNTS)
+		memcpy (bulkRC, CS(BULKI,j).readCount, sizeof(bulkRC));
+	if (countReadsA + bulkRC[A] > 0 && allSites[j].referenceAllele != A)
 		allSites[j].alternateAlleles[numAltAlleles++] = A;
-	if (countReadsC > 0 && allSites[j].referenceAllele != C)
+	if (countReadsC + bulkRC[C] > 0 && allSites[j].referenceAllele != C)
 		allSites[j].alternateAlleles[numAltAlleles++] = C;
-	if (countReadsG > 0 && allSites[j].referenceAllele != G)
+	if (countReadsG + bulkRC[G] > 0 && allSites[j].referenceAllele != G)
 		allSites[j].alternateAlleles[numAltAlleles++] = G;
-	if (countReadsT > 0 && allSites[j].referenceAllele != T)
+	if (countReadsT + bulkRC[T] > 0 && allSites[j].referenceAllele != T)
 		allSites[j].alternateAlleles[numAltAlleles++] = T;
+	}
 	if (numAltAlleles == 0 && keepTrueSites != 0 && allSites[j].trueAltMask != 0)
 		{
 		/* --keep-true-sites: no read shows an alternate allele; the ALT column has the true allele(s) of the tumor cells */
@@ -120,6 +127,7 @@ static void TotalReadCountsAtSite (int j)
 	}
 
 static void DoubletAtSite (int c1, int c2, int j, const double *gl1, double *probs, double **ngsEij, double **ampEijmat, double **ampEijpat, long int *seed);
+static void BulkAtSite (int jj, double **ngsEij, long int *seed);
 static void TotalReadCountsAtSite (int j);
 int MLCountsAtSite (int j);
 
@@ -309,6 +317,8 @@ void SimulateSiteReads (int jj, uint64_t streamBase, double **ngsEij, ReadScratc
 		for (ii=0; ii<numCells; ii++)
 			if (cell[ii].hasDoublet == YES)
 				DoubletAtSite (ii, doubletDonor[ii], jj, sbuf + GL_NUM*(size_t)ii, probsT, ngsEij, ampMat, ampPat, &dummySeed);
+	if (BULK_COUNTS)
+		BulkAtSite (jj, ngsEij, &dummySeed);	/* after everything else, so that the data of the cells do not change */
 	streamActive = 0;
 
 	TruthAtSite (jj);
@@ -983,6 +993,109 @@ static void GLModelGATK (const int *readCount, double (*logGL)[4])
 				logGL[a2][a1] = logGL[a1][a2];
 				}
 		
+	}
+
+/* Genotype likelihoods of the bulk normal sample (--bulk-depth with read counts): the sequencing-error model only (the GATK model),
+   because there is no amplification and no allelic dropout. It sets the ML genotype of c and gives the 10 values and their maximum (as GenotypeLikelihoods). */
+void BulkSiteGL (CellSiteStr *c, double *glOut)
+	{
+	int		a1, a2, mat = A, pat = A;
+	double	logGL[4][4], maxLike;
+
+	if (c->numReads <= 0)
+		{
+		c->MLmatAllele = c->MLpatAllele = MISSING;
+		if (glOut)
+			memset (glOut, 0, GL_NUM*sizeof(double));
+		return;
+		}
+	GLModelGATK (c->readCount, logGL);
+	maxLike = logGL[A][A];
+	for (a1=0; a1<4; a1++)
+		for (a2=a1; a2<4; a2++)
+			if (logGL[a1][a2] > maxLike)
+				{
+				maxLike = logGL[a1][a2];
+				mat = a1;
+				pat = a2;
+				}
+	c->MLmatAllele = mat;
+	c->MLpatAllele = pat;
+	if (glOut)
+		{
+		for (a1=0; a1<4; a1++)
+			for (a2=a1; a2<4; a2++)
+				glOut[GL_Index(a1,a2)] = logGL[a1][a2];
+		glOut[GL_MAX] = maxLike;
+		}
+	}
+
+/* The reads of the bulk normal sample at site jj (--bulk-depth with read counts). The sample is a mixture of DNA: the healthy genome
+   (the germline genotype, the root of the genealogy, with the SNPs of -c) and, with --bulk-tumor F, the tumor cells in the proportion F (all the cells of the
+   sample in equal parts; the DNA of each is that of its copies, so deletions and gains change the local proportion). Every read comes from a template chosen
+   by its share of the DNA, with the sequencing error of the cells and nothing else: no amplification, no dropout, no doublets, no artifacts. The depth is Poisson
+   with mean --bulk-depth (all the haplotypes together). The true genotype (TG) is the germline one. */
+static void BulkAtSite (int jj, double **ngsEij, long int *seed)
+	{
+	CellSiteStr	*b = &CS(BULKI, jj);
+	double		mass[4] = {0.0, 0.0, 0.0, 0.0}, tot = 0.0, q[4], rem, pr;
+	int			ii, h, e, a, r, n, left, cnt, ne;
+	Geno		ex[MAX_COPIES];
+	signed char	ta;
+
+	b->trueMaternalAllele = GetTrueG (MATERNAL, OUTGROUP_ROOT, jj);
+	b->truePaternalAllele = GetTrueG (PATERNAL, OUTGROUP_ROOT, jj);
+	b->maternalAllele = b->trueMaternalAllele;
+	b->paternalAllele = b->truePaternalAllele;
+	b->thereIsMaternalAllele = b->thereIsPaternalAllele = YES;
+	b->maternalSiteAmplificationError = b->paternalSiteAmplificationError = 0.0;
+	if (b->trueMaternalAllele >= A && b->trueMaternalAllele <= T)
+		mass[(int) b->trueMaternalAllele] += 1.0 - bulkTumor;
+	if (b->truePaternalAllele >= A && b->truePaternalAllele <= T)
+		mass[(int) b->truePaternalAllele] += 1.0 - bulkTumor;
+	if (bulkTumor > 0.0)
+		for (ii=0; ii<numCells; ii++)
+			for (h=0; h<2; h++)
+				{
+				ta = (h == MATERNAL) ? CS(ii,jj).trueMaternalAllele : CS(ii,jj).truePaternalAllele;
+				if (ta == DELETION)
+					continue;
+				if (ta >= A && ta <= T)
+					mass[(int) ta] += bulkTumor / numCells;
+				if (copyGainOn == YES)
+					{
+					ne = ExtraCopies (ii, h, jj, ex);
+					for (e=0; e<ne; e++)
+						if (ex[e] >= A && ex[e] <= T)
+							mass[(int) ex[e]] += bulkTumor / numCells;
+					}
+				}
+	for (a=0; a<4; a++)
+		tot += mass[a];
+	n = (tot > 0.0) ? RandomPoisson (bulkDepth, seed) : 0;
+	for (r=0; r<4; r++)
+		{
+		q[r] = 0.0;
+		for (a=0; a<4; a++)
+			q[r] += (mass[a] / (tot > 0.0 ? tot : 1.0)) * ngsEij[a][r];
+		}
+	b->numReads = n;
+	left = n;
+	rem = 1.0;
+	for (r=0; r<4; r++)
+		{
+		if (r == 3 || rem <= 0.0)
+			cnt = (r == 3) ? left : 0;
+		else
+			{
+			pr = q[r] / rem;
+			cnt = (left > 0) ? RandomBinomial (pr > 1.0 ? 1.0 : pr, left, seed) : 0;
+			}
+		b->readCount[r] = cnt;
+		left -= cnt;
+		rem -= q[r];
+		}
+	BulkSiteGL (b, NULL);
 	}
 
 /* MODEL 1 (4 templates): single sequencing error independent of the nucleotides, amplification error with all 4 templates */
