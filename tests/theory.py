@@ -142,7 +142,7 @@ rows = bulk(os.path.join(d, "Results", "bulk"))
 assert len(rows) > 0.999 * nsites, len(rows)
 dep = [int(r[6]) for r in rows]
 z, m = zmean(dep, cells * C)
-check("pooled depth per site, mean (tumour cells x C)", z, "%.2f vs %.2f" % (m, cells * C))
+check("pooled depth per site, mean (tumor cells x C)", z, "%.2f vs %.2f" % (m, cells * C))
 # each of the two chromosomes of a cell gets a negative binomial depth with mean C/2 and dispersion V
 var_th = cells * 2.0 * (C / 2 + (C / 2) ** 2 / V)
 var = st.variance(dep)

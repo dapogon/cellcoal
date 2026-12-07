@@ -2,6 +2,9 @@
 
 Every release has its own file with all the details (`docs/CHANGES-X.Y.Z.md`); this page lists them, newest first. The README has a short summary of each series.
 
+## 2.10.1
+American English everywhere; `samples.tsv` writes `tumor` (2.10.0 wrote `tumour`). See CHANGES-2.10.1.
+
 ## 2.10.0
 Normal bulk sample with read counts: `--bulk-depth` adds a `bulk` column to the VCF (healthy genome, germline genotype in TG, sequencing error only), `--bulk-tumor` mixes in tumor cells, `--bulk-name`; `samples.tsv` with the type of each sample. See CHANGES-2.10.0.
 

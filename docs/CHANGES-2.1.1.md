@@ -8,6 +8,6 @@ When `(cells+1) x sites x 48 bytes` exceeds 2048 MB (`CELLCOAL_STREAM_MB` change
 
 ## Limits
 
-- Only the VCF and PILEUP outputs are supported while streaming (automatic mode keeps the old behaviour when other outputs such as `-1 -2 -3 -4 -5 -Y`, CATG or ancestors are requested; forcing `CELLCOAL_STREAM=1` with them is an error).
+- Only the VCF and PILEUP outputs are supported while streaming (automatic mode keeps the old behavior when other outputs such as `-1 -2 -3 -4 -5 -Y`, CATG or ancestors are requested; forcing `CELLCOAL_STREAM=1` with them is an error).
 - Sparse genome storage now also works with reads when forced (`CELLCOAL_SPARSE=1`).
 - The cost is still proportional to cells x sites (about 4 microseconds per cell-site and core), and the VCF contains every apparent SNV, which with sequencing error is almost every site: 500 cells x 100,000 sites wrote an 18 GB VCF. For 10,000 cells x 1,000,000 sites expect many hours of CPU and terabytes of output.

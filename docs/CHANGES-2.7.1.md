@@ -1,8 +1,8 @@
 # CellCoal 2.7.1 — what changed
 
-A small release: one behaviour change and the documentation.
+A small release: one behavior change and the documentation.
 
-## Behaviour
+## Behavior
 
 - `-d` (single-nucleotide deletions of the sites) is now an error when it is used with a chromosome in blocks (`--blocks`), with a reference (`--fasta`) or in the reads mode (`--bam`, `--fastq`). With a chromosome the deletions are small indels: the message points to `--indel-rate` (with `--indel-ins`, `--indel-len`, `--indel-max`). `-d` keeps working for isolated sites, as before, and the golden outputs do not change.
 

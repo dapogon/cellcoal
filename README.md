@@ -1,6 +1,6 @@
 # CellCoal 2
 
-**Coalescent simulation of single-cell sequencing data: from the genealogy of a tumour to the reads of every cell.**
+**Coalescent simulation of single-cell sequencing data: from the genealogy of a tumor to the reads of every cell.**
 
 &copy;2020 David Posada, University of Vigo, Spain <http://darwin.uvigo.es>
 
@@ -23,7 +23,7 @@ Other things it can do:
 
 - **Allelic dropout in blocks of sites**, correlated with the coverage and with doublets; coverage that varies between cells, sites and along the genome (`--gain-sd`); amplification errors with a trinucleotide signature (`--amp-signature`).
 - **A real or a long chromosome**: simulate a chromosome in blocks on one tree (`--blocks`), take the reference from a FASTA file and a region (`--fasta`, `--region`) and put in your own germline variants (`--germline-vcf`), writing one VCF with real chromosome coordinates, or one BAM per cell along the whole chromosome.
-- **Tumour only** (`--no-outgroup`) and the calling filters of a real analysis (`--min-alt-reads`, `--min-alt-vaf`).
+- **Tumor only** (`--no-outgroup`) and the calling filters of a real analysis (`--min-alt-reads`, `--min-alt-vaf`).
 - **Very large data sets**: 10,000 cells x 1,000,000 sites in seconds and a few hundred MB (sparse genomes), reads streamed in blocks, parallel with OpenMP and identical results for any number of threads.
 - **Experiments**: `--summary` compares what a caller would see with the truth (called fraction, genotype error, precision and recall of the SNVs), and `--sweep` runs a grid of parameter values in parallel and resumes, with plots.
 - **Reproducibility**: seeds, `Results/run.json` (version, command line, environment) and configuration files (YAML/JSON) that repeat any run.
@@ -48,7 +48,7 @@ cellcoal -n10 -s20 -l1000 -u1e-6 -e10000 -C10 -E0.001 --summary
 # paired-end reads (BAM and FASTQ) of 20 amplified cells, with a truth VCF
 cellcoal -n1 -s20 -l30000 -u1e-7 -e10000 -C10 --ado mean=0.1,block=3000 --reads bam,fastq
 
-# a chromosome of 50 blocks of 200,000 sites on one tree, tumour only; or a region of a real reference
+# a chromosome of 50 blocks of 200,000 sites on one tree, tumor only; or a region of a real reference
 cellcoal -s50 -l200000 -u1e-8 -e10000 -C10 --tree no-outgroup --chromosome blocks=50
 cellcoal -s50 -l200000 -u1e-8 -e10000 -C10 --chromosome fasta=hg38.fa.gz,region=chr1:10000001-20000000
 
@@ -64,13 +64,13 @@ cellcoal -n1 -s20 -l5000 -u1e-6 -e1000 --mutation loss-rate=1e-3,gain-rate=1e-3,
 
 ## Bulk-like VAF distribution (tools/bulk_vaf.py)
 
-Easiest: option `-0` makes CellCoal write the read counts pooled over the tumour cells, one line per site (VAF from the simulated read counts and the true VAF; size independent of the number of cells), and `python3 tools/bulk_vaf.py --bulk Results/bulk --out vaf.png` plots it (add `-Z` to skip the VCF when you only need the bulk file; add `--depth 100 --purity 0.8` to mimic a real bulk experiment). The details below cover the other inputs.
+Easiest: option `-0` makes CellCoal write the read counts pooled over the tumor cells, one line per site (VAF from the simulated read counts and the true VAF; size independent of the number of cells), and `python3 tools/bulk_vaf.py --bulk Results/bulk --out vaf.png` plots it (add `-Z` to skip the VCF when you only need the bulk file; add `--depth 100 --purity 0.8` to mimic a real bulk experiment). The details below cover the other inputs.
 
 `tools/bulk_vaf.py` (Python with numpy and matplotlib) draws the variant allele frequency (VAF) distribution of the sample as if it were sequenced in bulk.
 
-- **From the simulated read counts** (VCF made with `-C`, `-V`, ...): the read counts (RC field) of all the tumour cells are pooled, and VAF = alternate reads / total reads at each site. The healthy cell is excluded.
+- **From the simulated read counts** (VCF made with `-C`, `-V`, ...): the read counts (RC field) of all the tumor cells are pooled, and VAF = alternate reads / total reads at each site. The healthy cell is excluded.
   `python3 tools/bulk_vaf.py --vcf Results/vcf_dir/vcf.0001 --min-reads 10 --out vaf.png --tsv vaf.tsv`
-- **From the genotypes** (`-1`): VAF is the fraction of alternate alleles among the tumour cells; a bulk experiment is mimicked by sampling reads at a given depth and tumour purity.
+- **From the genotypes** (`-1`): VAF is the fraction of alternate alleles among the tumor cells; a bulk experiment is mimicked by sampling reads at a given depth and tumor purity.
   `python3 tools/bulk_vaf.py Results/snv_gen --depth 100 --purity 1.0 --out vaf.png --tsv vaf.tsv`
 
 With simulated read counts, sequencing and amplification errors give almost every site a few alternate reads, so the VAF of non-mutated sites sits at the error rate near zero; for a clean plot of the true SNVs use `-E0`, or look at VAF above the error level. Pooling thousands of cells at a few reads each gives a very high pooled depth, so the VAF is very precise. The VCF grows with cells x sites (about 360 bytes per cell and site): for thousands of cells keep the number of sites low (a few thousand).
@@ -85,6 +85,7 @@ A short summary of each series; the details of every release are in [docs/CHANGE
 - **2.8.1, germline SNPs flagged.** The germline SNPs of `-c` (heterozygous in every cell, with the same dropout, also in segments with `--ado-block`) carry `GERMLINE` in the VCF instead of `SOMATIC`; `--wga pta` is calibrated with real PTA data.
 - **2.8.2, PTA errors with the PTA signature.** `--wga pta` now gives the amplification errors the PTA artifact signature of SCAN2 (`--amp-signature pta`, built in; 68% C>T).
 - **2.9.0, PTA artifacts on one haplotype.** `--artifact-rate` adds, opt-in, early amplification artifacts that cover a whole haplotype at a few sites of a cell and look like heterozygous mutations (VAF about 0.45); the truth is in `artifacts.tsv` and `INFO/ARTIFACT`.
+- **2.10.1, American English.** Source, messages, manual and tools in American English; `samples.tsv` writes `tumor`.
 - **2.10.0, normal bulk sample with read counts.** `--bulk-depth` adds, with `-C`, a normal bulk column to the VCF (healthy genome, sequencing error only, germline genotype in TG), `--bulk-tumor` mixes in a fraction of tumor cells, and `samples.tsv` gives the type of every sample.
 - **2.7.4, targeted sequencing.** `--targets FILE` (BED of a capture kit or a panel, on a real chromosome with `--fasta`) and `--off-target F` simulate scWES and gene panels, with the depth at the targets and their edges; the BED is supplied by the user. See [CHANGES-2.7.4](docs/CHANGES-2.7.4.md).
 - **2.7.3, realistic indels, copy number and mappability in reads.** `--indel-tail`, `--indel-repeat` and `--germline-indel-rate` give long indels, indels in homopolymers and repeats, and germline indels; the depth of the BAM is proportional to the true copy number; `--mappability` and `--map-drop` make MAPQ follow a mappability track; the reads mode is about 23% faster with identical files. See [CHANGES-2.7.3](docs/CHANGES-2.7.3.md).
@@ -93,7 +94,7 @@ A short summary of each series; the details of every release are in [docs/CHANGE
 - **2.6.2, damage and a lean reads mode.** `--damage` (oxidation and deamination with orientation bias); the reads mode works in tiles, so its memory does not depend on the length of the genome (the reads of a given seed change).
 - **2.5, copy number on the tree.** Losses and gains of chromosome segments are simulated together with the SNVs, single-nucleotide deletions and cnLOH, branch by branch and in random order, over copies with known phase (up to 4 copies per site by default) and with every substitution model. Genotypes with several copies, the phase (`--phase`), one haplotype row per copy and a truth file of the copies per cell and segment (`cnv_segments`).
 - **2.4, reads, amplification and whole chromosomes.** Paired-end Illumina-like reads (BAM, FASTQ) with PCR duplicates, base qualities and a truth VCF; allelic dropout in blocks of sites; signature files and signature-shaped amplification errors; coverage that varies along the genome; a chromosome in blocks, from a real FASTA reference and with your germline variants (`--blocks`, `--fasta`, `--region`, `--germline-vcf`); explicit modes (genotypes, read counts, reads); grouped options (`--ado`, `--depth`, `--output`, ...) and a cleaner code base (2.4.1 and 2.4.2: about 2,300 lines less, same output).
-- **2.3, tumour-only runs and long chromosomes.** `--no-outgroup`, calling filters that keep singletons (`--min-alt-reads`, `--min-alt-vaf`), the depth of the non-variable sites (`--coverage`) and `tools/chrom.py`.
+- **2.3, tumor-only runs and long chromosomes.** `--no-outgroup`, calling filters that keep singletons (`--min-alt-reads`, `--min-alt-vaf`), the depth of the non-variable sites (`--coverage`) and `tools/chrom.py`.
 - **2.2, experiments at scale.** Faster read counts (`--fast`), BCF output, streaming with every output, `--summary` with metrics against the true genotypes, `--sweep` parameter grids (parallel and resumable), validation against theory, `--check`, and binaries for Linux, macOS and Windows.
 - **2.1, very large data sets.** Sparse genome storage (10,000 cells x 1,000,000 sites in about 7 s), streamed read counts with small memory, bulk VAF (`-0`), coverage varying between sites and cells (`-O`, `-J`), configuration files, a modular source, `run.json` run records, Homebrew and conda packages.
 - **2.0, a faster, safer CellCoal.** Bug fixes (genotyping error, allelic dropout, memory safety), 3-4 times faster with about 7 times less memory, and parallel read counts. The output for a given seed differs from versions 1.3.4 and earlier.

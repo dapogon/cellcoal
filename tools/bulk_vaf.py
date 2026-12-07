@@ -9,10 +9,10 @@ Three sources:
     the simulated reads and the true VAF. Smallest and fastest input, also for thousands of cells. With --depth (e.g. 100)
     the pooled reads are sampled at a realistic bulk depth, and --purity (< 1) dilutes them with healthy cells; the true
     VAF is then scaled by the purity too.
-  * a VCF file with simulated reads (--vcf, needs -C/-V...): the reads (RC field) of all the tumour cells are pooled, as in a
+  * a VCF file with simulated reads (--vcf, needs -C/-V...): the reads (RC field) of all the tumor cells are pooled, as in a
     bulk sample, and VAF = alternate reads / total reads for every site with alternate reads. The healthy cell (last column)
     is excluded.
-  * an SNV genotype file (option -1): VAF = fraction of alternate alleles among the alleles of the tumour cells; a bulk
+  * an SNV genotype file (option -1): VAF = fraction of alternate alleles among the alleles of the tumor cells; a bulk
     experiment can be mimicked by sampling reads at a given depth (binomial), optionally mixing in healthy cells (purity).
 
 Usage:
@@ -31,7 +31,7 @@ ap.add_argument("--bulk", default=None, help="bulk file written by CellCoal opti
 ap.add_argument("--vcf", default=None, help="VCF file with simulated reads: VAF from the pooled read counts")
 ap.add_argument("--min-reads", type=int, default=1, help="with --vcf: minimum pooled depth of a site")
 ap.add_argument("--depth", type=float, default=None, help="mean bulk depth (Poisson); 0 = no read sampling (with --bulk: use the pooled reads as they are)")
-ap.add_argument("--purity", type=float, default=1.0, help="fraction of tumour cells in the bulk sample")
+ap.add_argument("--purity", type=float, default=1.0, help="fraction of tumor cells in the bulk sample")
 ap.add_argument("--seed", type=int, default=1)
 ap.add_argument("--out", default="vaf.png")
 ap.add_argument("--tsv", default=None)
@@ -95,7 +95,7 @@ if a.vcf:
         k = fmt.index("RC")
         refi = "ACGT".index(f[3])
         tot = np.zeros(4)
-        cells = f[9:-2] if has_bulk else f[9:-1]           # tumour cells (the last column is the healthy cell, or the bulk sample after it)
+        cells = f[9:-2] if has_bulk else f[9:-1]           # tumor cells (the last column is the healthy cell, or the bulk sample after it)
         ncells = len(cells)
         for c in cells:
             v = c.split(":")
@@ -133,13 +133,13 @@ rows = lines[i:i + ncells1]
 names = [r.split()[0] for r in rows]
 geno = np.array([[g for g in r.split()[1:]] for r in rows])          # (cells+1) x SNVs, each "XY"
 ref = geno[-1]                                                       # last row: healthy (outgroup) cell
-tumour = geno[:-1]
+tumor = geno[:-1]
 alt = np.zeros(nsnv)
 for j in range(nsnv):
     r = ref[j][0]
-    col = tumour[:, j]
+    col = tumor[:, j]
     alt[j] = sum((g[0] != r) + (g[1] != r) for g in col)
-n_alleles = 2 * tumour.shape[0]
+n_alleles = 2 * tumor.shape[0]
 vaf_true = alt / n_alleles
 vaf_bulk = a.purity * vaf_true                                       # healthy cells add reference alleles only
 rng = np.random.default_rng(a.seed)
@@ -161,7 +161,7 @@ import matplotlib.pyplot as plt
 fig, ax = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
 bins = np.linspace(0, 0.5 if a.purity <= 1 else 1, a.bins + 1)
 ax[0].hist(vaf_true, bins=bins, color="#4c72b0")
-ax[0].set_title(f"True VAF ({tumour.shape[0]} cells, {nsnv} SNVs)")
+ax[0].set_title(f"True VAF ({tumor.shape[0]} cells, {nsnv} SNVs)")
 ax[1].hist(vaf_obs[~np.isnan(vaf_obs)], bins=bins, color="#dd8452")
 ax[1].set_title(f"Bulk VAF (depth {a.depth:g}x, purity {a.purity:g})" if a.depth > 0 else "Bulk VAF (no read sampling)")
 for x in ax:

@@ -6,7 +6,7 @@ CellCoal simulates read counts (how many reads support each nucleotide in each c
   cellcoal_plots.py depth   Results/vcf_dir/vcf.0001 [--out depth.png]     read depth per cell, per site and per genotype
   cellcoal_plots.py missing Results/vcf_dir/vcf.0001 [--out missing.png]    genotypes without reads: per cell and per site
   cellcoal_plots.py heatmap Results/snv_genotypes_dir/snv_gen.0001 [--out heatmap.png] [--max-sites 2000]
-                                                                          cells x SNVs, coloured by the alleles that differ from the healthy cell
+                                                                          cells x SNVs, colored by the alleles that differ from the healthy cell
   cellcoal_plots.py sweep   Sweep/sweep.tsv [--out sweep.png] [--metrics genotype_error,snv_recall] [--x KEY]
                                                                           metrics (mean and standard error) against the swept parameter; with two
                                                                           parameters, one line per value of the second one

@@ -538,7 +538,7 @@ static inline void StartStream (uint64_t base, uint64_t item)
 	{
 	uint64_t x = base + item * 0xD1B54A32D192ED03ULL;
 
-	streamState = SplitMix64 (&x);	/* mix, so that neighbouring items start far apart */
+	streamState = SplitMix64 (&x);	/* mix, so that neighboring items start far apart */
 	streamActive = 1;
 	}
 

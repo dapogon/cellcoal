@@ -758,8 +758,8 @@ void PrintVCF (FILE *fp)
 
 
 /********************* BulkSite  ************************/
-/* One line per site: reads of the four nucleotides pooled over the tumour cells, pooled depth, alternate reads and VAF
-   (as in a bulk sample), and the true fraction of alternate alleles among the tumour cells. Only sites with alternate
+/* One line per site: reads of the four nucleotides pooled over the tumor cells, pooled depth, alternate reads and VAF
+   (as in a bulk sample), and the true fraction of alternate alleles among the tumor cells. Only sites with alternate
    reads or with a true alternate allele are printed. */
 static void BulkSite (FILE *fp, int j)
 	{
@@ -1103,7 +1103,7 @@ void SetupCellCoverage (long int *seed)
 	}
 
 /********************* WriteSamples  ************************/
-/* samples.tsv: the type of every sample of the VCF with read counts (NAME<TAB>TYPE: tumour, healthy for the outgroup cell, bulk_normal for --bulk-depth),
+/* samples.tsv: the type of every sample of the VCF with read counts (NAME<TAB>TYPE: tumor, healthy for the outgroup cell, bulk_normal for --bulk-depth),
    the convention of CellPars and CellMAPLE (--samples, --cell-types). It is the same for all the replicates, so it is written once (with the first replicate). */
 void WriteSamples (int replicate)
 	{
@@ -1123,9 +1123,9 @@ void WriteSamples (int replicate)
 	for (i=0; i<numCells; i++)
 		{
 		if (doUserTree == NO)
-			fprintf (fp, "%s%04d\ttumour\n", inCellName, i+1);
+			fprintf (fp, "%s%04d\ttumor\n", inCellName, i+1);
 		else
-			fprintf (fp, "%s\ttumour\n", cellNames[i]);
+			fprintf (fp, "%s\ttumor\n", cellNames[i]);
 		}
 	if (numOutgroup == 1)
 		fprintf (fp, "%s\thealthy\n", outCellName);

@@ -1,6 +1,6 @@
 PROG = cellcoal
 DASH = -
-VERSION = 2.10.0
+VERSION = 2.10.1
 FWD = cellforward
 FWDVERSION = 0.1.0
 SRCDIR = src

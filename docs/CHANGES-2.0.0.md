@@ -52,7 +52,7 @@ Read counts are now generated with one independent random stream per site (Split
 
 ## 5. Validation performed
 
-- Bit-identical output to the original program for all code paths except the deliberate behaviour changes listed in section 1.
+- Bit-identical output to the original program for all code paths except the deliberate behavior changes listed in section 1.
 - AddressSanitizer + UBSan clean on the examples and extra configurations.
 - ThreadSanitizer: only fork/join boundary reports from the (uninstrumented) OpenMP runtime; no races between worker threads.
 - Same output with 1, 2, 3, 4, 5 and 7 threads.
