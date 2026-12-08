@@ -94,7 +94,7 @@ void PrepareSeparateFiles (int replicate)
 
 void PrintTree (TreeNode *treeRoot, FILE *fp)
     {
-    if (numOutgroup == 0 && treeRoot == healthyRoot && coalTreeMRCA != NULL)
+    if (numOutgroup == 0 && healthyCells == 0 && treeRoot == healthyRoot && coalTreeMRCA != NULL)
         {
         /* tumor only: the ingroup tree, as -T reads it (without the trunk and the outgroup) */
         fprintf (fp, "(");

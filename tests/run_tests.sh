@@ -2235,5 +2235,60 @@ P
 "$BIN" -n1 -s4 -l3000 -u1e-6 -e1000 -C10 --bulk-depth 30 --bulk-tumor 0.1 --bam -obk9 >BK9.txt 2>&1; [ $? -ne 0 ] && grep -q "options of the read counts" BK9.txt && ok "--bulk-tumor is refused in the reads mode" || bad "--bulk-tumor with --bam"
 cd "$ROOT"
 
+echo "2g76. --healthy: healthy cells, each a long lineage that leaves the trunk early in development"
+cd "$TMP" && mkdir -p hl && cd hl
+HC="-n1 -s14 -l5000 -u1e-6 -e10000 -c1e-3 -C10 -E0.001 -6 -7"
+for sd in 1 2 3 4 5; do "$BIN" $HC -#$sd --healthy cells=5 --healthy-crypts 3 -oh$sd >/dev/null 2>&1; done
+"$BIN" $HC -#1 --healthy-cells 5 -ohd >/dev/null 2>&1
+"$BIN" $HC -#1 --healthy cells=5,early=0.05 --healthy-crypts 3 --healthy-depth 0.2 -ohb >/dev/null 2>&1
+python3 -I - <<'P' && ok "healthy cells: 9 tumor + 5 healthy tips, crypts of clonal cells, every crypt (by default one per healthy cell, all long branches) joins the germline-to-founder lineage in the oldest 10% of it, samples.tsv types" || bad "healthy cells content"
+import re
+def load(d, nh=5, early=0.1, ncr=3):
+    nodes = {}
+    for l in open(d + "/times"):
+        m = re.match(r"\s*(\w+)\s+(-?\d+)\s+(\d+)\s+\(\s*(-?\d+)\s+(-?\d+)\s+(-?\d+)\)\s*\|\s*([\d.]+)", l)
+        if m:
+            c, lab, idx, L, R, A, t = m.groups()
+            nodes[int(idx)] = dict(cls=c, l=int(L), r=int(R), a=int(A), t=float(t))
+    tips = [i for i, n in nodes.items() if n["cls"] == "tip"]
+    assert len(tips) == 14, len(tips)
+    healthy = [i for i in tips if i > 14 - nh]
+    tumor = [i for i in tips if i <= 14 - nh]
+    kids = lambda i: [] if nodes[i]["l"] < 0 else [nodes[i]["l"], nodes[i]["r"]]
+    def leaves(i):
+        k = kids(i)
+        return [i] if not k else sum((leaves(c) for c in k), [])
+    # the founder: the smallest node with all the tumor tips
+    founder = min((i for i in nodes if set(tumor) <= set(leaves(i)) and nodes[i]["cls"] != "outgroupTip"), key=lambda i: nodes[i]["t"])
+    assert set(leaves(founder)) == set(tumor), "the tumor cells are one clade"
+    tM = nodes[founder]["t"]
+    root = [i for i, n in nodes.items() if n["cls"] == "outgroupRoot"][0]
+    tR = nodes[root]["t"]
+    crypts = set()
+    for h in healthy:
+        i = h
+        while not set(tumor) & set(leaves(i)):
+            j = i
+            i = nodes[i]["a"]
+        # i is the node where the lineage of the healthy cell meets the tumor lineage
+        assert tR - nodes[i]["t"] <= early * (tR - tM) + 1e-6, (nodes[i]["t"], tM, tR)
+        crypts.add(j)
+    assert len(crypts) == ncr, crypts
+    # the cells of a crypt are close in time compared with the join
+    for c in crypts:
+        assert nodes[c]["t"] < 0.2 * nodes[nodes[c]["a"]]["t"] + 1e-6 or nodes[c]["cls"] == "tip"
+for sd in range(1, 6):
+    load("h%d" % sd)
+load("hb", early=0.05)
+load("hd", ncr=5)
+t = open("h1/samples.tsv").read().split("\n")
+assert t[0] == "sample\ttype" and [x.split("\t")[1] for x in t[1:15]] == ["tumor"] * 9 + ["healthy"] * 5 and t[15] == "outgcell\thealthy"
+P
+"$BIN" $HC --healthy cells=13 -ohr1 >HR1.txt 2>&1; [ $? -ne 0 ] && grep -q "fewer than 2 tumor cells" HR1.txt && ok "--healthy leaving fewer than 2 tumor cells is refused" || bad "--healthy too many"
+"$BIN" $HC --healthy cells=3 --healthy-crypts 4 -ohr2 >HR2.txt 2>&1; [ $? -ne 0 ] && grep -q "healthy-crypts" HR2.txt && ok "--healthy-crypts above the healthy cells is refused" || bad "--healthy crypts"
+"$BIN" $HC --healthy-early 0.2 -ohr3 >HR3.txt 2>&1; [ $? -ne 0 ] && grep -q "need --healthy-cells" HR3.txt && ok "--healthy-early without --healthy is refused" || bad "--healthy-early alone"
+"$BIN" $HC --healthy cells=4,early=2 -ohr4 >HR4.txt 2>&1; [ $? -ne 0 ] && grep -q "has to be in" HR4.txt && ok "--healthy-early above 1 is refused" || bad "--healthy-early range"
+cd "$ROOT"
+
 [ $fail -eq 0 ] && echo "All tests passed" || echo "Some tests FAILED"
 exit $fail

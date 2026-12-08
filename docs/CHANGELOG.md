@@ -2,6 +2,9 @@
 
 Every release has its own file with all the details (`docs/CHANGES-X.Y.Z.md`); this page lists them, newest first. The README has a short summary of each series.
 
+## 2.11.0
+Healthy cells in the tree: `--healthy cells=N,early=F` (or `--healthy-cells`, `--healthy-early`). See CHANGES-2.11.0.
+
 ## 2.10.1
 American English everywhere; `samples.tsv` writes `tumor` (2.10.0 wrote `tumour`). See CHANGES-2.10.1.
 

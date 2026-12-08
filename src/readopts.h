@@ -65,5 +65,9 @@
 	X(artifact_frac,  "--artifact-frac",  '\275', 2, artifactFrac, 0.9)  \
 	X(artifact_frac_var, "--artifact-frac-var", '\276', 2, artifactFracVar, 0.01) \
 	X(bulk_tumor,     "--bulk-tumor",     '\277', 2, bulkTumor,  0)    \
-	X(bulk_name,      "--bulk-name",      '\300', 3, bulkName,   0)
+	X(bulk_name,      "--bulk-name",      '\300', 3, bulkName,   0)    \
+	X(healthy_cells,  "--healthy-cells",  '\301', 1, healthyCells, 0)  \
+	X(healthy_crypts, "--healthy-crypts", '\302', 1, healthyCrypts, 0) \
+	X(healthy_early,  "--healthy-early",  '\303', 2, healthyEarly, 0.1) \
+	X(healthy_depth,  "--healthy-depth",  '\304', 2, healthyDepth, 0.1)
 #endif

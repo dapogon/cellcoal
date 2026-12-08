@@ -656,8 +656,8 @@ void MakeCoalescenceTree(int nCells, int popN, long int *seed)
 	{
     int			i, *activeNodes, numActiveNodes,nextAvailableNode,
 				firstNode, secondNode, newNode, eventNum,period;
-    double		rateCA, timeCA, currentTime, eventTime;
-    TreeNode	*p, *q, *r;
+    double		rateCA, timeCA, currentTime, eventTime, rootTime;
+    TreeNode	*p, *q, *r, *topLineage;
 	
     p = q = r = NULL;
 	
@@ -686,11 +686,14 @@ void MakeCoalescenceTree(int nCells, int popN, long int *seed)
     for (i=0; i<nCells; i++)
         {
         p = treeNodes + i;
-        activeNodes[numActiveNodes] = i;
         p->index = i;
-        numActiveNodes++;
+        if (i < nCells - healthyCells)		/* the last healthyCells tips are the healthy cells (--healthy) and do not coalesce here */
+            {
+            activeNodes[numActiveNodes] = i;
+            numActiveNodes++;
+            }
         }
-    nextAvailableNode = numActiveNodes;
+    nextAvailableNode = nCells;
 	
     /* structured coalescent with colonizations: coalescences inside the demes that exist, and the colonization events */
     if (numDemes > 0)
@@ -996,18 +999,104 @@ void MakeCoalescenceTree(int nCells, int popN, long int *seed)
   	TMRCA = (cloneMode) ? r->time : currentTime / popN ;  /* TMRCA is now is back in popN coalescent generations (in generations with --clones) */
 	coalTreeMRCA = r;
 	
-    /* Connect the coalescent cell MRCA node with the healthy ancestral cell */
+    /* Healthy cells (--healthy): crypts, each a small clone of one stem cell, that split off the lineage between the
+       germline root and the tumor founder very early in development (the branches that join them are old and long) */
+    topLineage = coalTreeMRCA;
+    rootTime = currentTime + (currentTime * transformingBranchLengthRatio);
+    if (healthyCells > 0)
+        {
+        int		nCrypts = (healthyCrypts > 0) ? healthyCrypts : healthyCells, c, m, k, tipNext = nCells - healthyCells, nAct, i1, i2, *act;
+        double	*u, *tt, tj, tc, tmp, tM = coalTreeMRCA->time;
+        TreeNode	*att, *cr, *a, *b, *n;
+		
+        u = (double *) Checked (calloc (nCrypts, sizeof(double)), "Could not allocate the crypt times\n");
+        for (c=0; c<nCrypts; c++)
+            u[c] = healthyEarly * RandomUniform (seed);
+        for (c=1; c<nCrypts; c++)			/* from the youngest to the oldest join */
+            for (k=c; k>0 && u[k] > u[k-1]; k--)
+                { tmp = u[k]; u[k] = u[k-1]; u[k-1] = tmp; }
+        for (c=0; c<nCrypts; c++)
+            {
+            m = healthyCells / nCrypts + (c < healthyCells % nCrypts ? 1 : 0);
+            tj = rootTime - u[c] * (rootTime - tM);		/* time of the join, measured back from the present */
+            tc = healthyDepth * tj;						/* time of the common ancestor of the cells of the crypt */
+            act = (int *) Checked (calloc (m, sizeof(int)), "Could not allocate the crypt cells\n");
+            tt = (double *) Checked (calloc (m, sizeof(double)), "Could not allocate the crypt times\n");
+            for (k=0; k<m; k++)
+                act[k] = tipNext + k;
+            tipNext += m;
+            for (k=0; k<m-1; k++)
+                tt[k] = RandomUniform (seed);
+            for (i1=1; i1<m-1; i1++)
+                for (k=i1; k>0 && tt[k] < tt[k-1]; k--)
+                    { tmp = tt[k]; tt[k] = tt[k-1]; tt[k-1] = tmp; }
+            for (k=0; k<m-1; k++)
+                tt[k] = (tt[m-2] > 0.0) ? tc * tt[k] / tt[m-2] : tc;		/* the last event is the ancestor of the crypt */
+            nAct = m;
+            for (k=0; k<m-1; k++)
+                {
+                i1 = nAct * RandomUniform (seed);
+                if (i1 >= nAct)
+                    i1 = nAct - 1;
+                do
+                    {
+                    i2 = nAct * RandomUniform (seed);
+                    } while (i1 == i2 || i2 >= nAct);
+                a = treeNodes + act[i1];
+                b = treeNodes + act[i2];
+                n = treeNodes + nextAvailableNode;
+                n->index = nextAvailableNode;
+                n->left = a;
+                n->right = b;
+                a->anc = n;
+                b->anc = n;
+                n->time = tt[k];
+                a->length = n->time - a->time;
+                b->length = n->time - b->time;
+                a->branchLength = a->length * mutationRate;
+                b->branchLength = b->length * mutationRate;
+                act[i1] = nextAvailableNode;
+                act[i2] = act[nAct-1];
+                nAct--;
+                nextAvailableNode++;
+                }
+            cr = treeNodes + act[0];
+            att = treeNodes + nextAvailableNode;		/* the node where the crypt leaves the lineage of the tumor founder */
+            att->index = nextAvailableNode;
+            att->time = tj;
+            att->left = topLineage;
+            att->right = cr;
+            topLineage->anc = att;
+            cr->anc = att;
+            topLineage->length = att->time - topLineage->time;
+            cr->length = att->time - cr->time;
+            topLineage->branchLength = topLineage->length * mutationRate;
+            cr->branchLength = cr->length * mutationRate;
+            topLineage = att;
+            nextAvailableNode++;
+            free (act);
+            free (tt);
+            }
+        free (u);
+        if (nextAvailableNode + 2 > numNodes)
+            {
+            fprintf (stderr, "\n\nERROR: Too many nodes (healthy cells)!\n");
+            exit (-1);
+            }
+        }
+	
+    /* Connect the coalescent cell MRCA node (or the oldest crypt) with the healthy ancestral cell */
     if (noisy > 2)
         fprintf (stderr, "\n>> Adding healthy root ... ");
     healthyRoot = treeNodes + nextAvailableNode;
     healthyRoot->index = nextAvailableNode;
-    healthyRoot->left = coalTreeMRCA;
-    coalTreeMRCA->anc = healthyRoot;
-    healthyRoot->time = currentTime + (currentTime * transformingBranchLengthRatio);
+    healthyRoot->left = topLineage;
+    topLineage->anc = healthyRoot;
+    healthyRoot->time = rootTime;
     healthyRoot->length = 0;
     healthyRoot->isHealthyRoot = YES;
-	coalTreeMRCA->length = healthyRoot->time - coalTreeMRCA->time;
-	coalTreeMRCA->branchLength = coalTreeMRCA->length * mutationRate;
+	topLineage->length = healthyRoot->time - topLineage->time;
+	topLineage->branchLength = topLineage->length * mutationRate;
    if (noisy > 2)
         fprintf (stderr, "DONE");
 

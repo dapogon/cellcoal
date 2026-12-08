@@ -45,6 +45,39 @@ void CheckOptionCombinations (void)
 		}
 	}
 	{
+	/* --healthy: healthy cells (crypts that split off very early in development) among the -s cells */
+	int hGiven = ExtraOptionGiven ("--healthy-crypts") || ExtraOptionGiven ("--healthy-early") || ExtraOptionGiven ("--healthy-depth");
+
+	if (hGiven && healthyCells <= 0)
+		{
+		fprintf (stderr, "\n!!! PARAMETER ERROR: --healthy-early, --healthy-crypts and --healthy-depth need --healthy-cells (the number of healthy cells)\n\n");
+		exit (-1);
+		}
+	if (healthyCells > 0)
+		{
+		if (doUserTree == YES || numDemes > 0 || cloneN > 0)
+			{
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --healthy-cells builds the tree of the cells and cannot be combined with a user tree (-T), demes or clones\n\n");
+			exit (-1);
+			}
+		if (numCells - healthyCells < 2)
+			{
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --healthy-cells %d leaves fewer than 2 tumor cells: -s counts all the cells, healthy and tumor\n\n", healthyCells);
+			exit (-1);
+			}
+		if (healthyCrypts < 0 || healthyCrypts > healthyCells)
+			{
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --healthy-crypts (%d) has to be from 1 (0: one per cell) up to the number of healthy cells (%d)\n\n", healthyCrypts, healthyCells);
+			exit (-1);
+			}
+		if (healthyEarly <= 0.0 || healthyEarly > 1.0 || healthyDepth <= 0.0 || healthyDepth >= 1.0)
+			{
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --healthy-early has to be in (0, 1] and --healthy-depth in (0, 1)\n\n");
+			exit (-1);
+			}
+		}
+	}
+	{
 	/* --bulk-depth: the healthy bulk of the reads mode (normal.bam) or, with read counts, one more sample of the VCF */
 	int counts = (doNGS == YES && doBam == NO && doFastq == NO), readsMode = (doBam == YES || doFastq == YES);
 

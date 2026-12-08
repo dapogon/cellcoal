@@ -1123,7 +1123,7 @@ void WriteSamples (int replicate)
 	for (i=0; i<numCells; i++)
 		{
 		if (doUserTree == NO)
-			fprintf (fp, "%s%04d\ttumor\n", inCellName, i+1);
+			fprintf (fp, "%s%04d\t%s\n", inCellName, i+1, (i >= numCells - healthyCells) ? "healthy" : "tumor");
 		else
 			fprintf (fp, "%s\ttumor\n", cellNames[i]);
 		}

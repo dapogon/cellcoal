@@ -251,6 +251,7 @@ CellCoal produces data in one of three ways, and each option belongs to one or m
 | `--bam`, `--fastq`, `--read-len`, `--insert-mean`, `--insert-sd`, `--dup-mean`, `--qual-sd`, `--qual-slope`, `--strand-bias`, `--seq-context`, `--damage`, `--indel-rate`, `--indel-ins`, `--indel-len`, `--indel-max`, `--homopolymer-error` | no | no | yes |
 | `--bulk-depth` (the normal bulk: a column of the VCF with read counts, `normal.bam` with reads) | no | yes | yes |
 | `--bulk-tumor`, `--bulk-name` | no | yes | no |
+| `--healthy-cells`, `--healthy-early` | yes | yes | yes |
 | `--blocks`, `--fasta`, `--region`, `--germline-vcf`, `--germline-pop`, `--region-rates` | no | yes | yes |
 
 Where two options look alike they do different things: `-M` keeps the sites whose **pooled** VAF (all the cells together) is at least M, whereas `--min-alt-reads` and `--min-alt-vaf` keep the sites where some **cell** has a call supported by enough reads; `-D/-P/-Q` set how much allelic dropout there is and `--ado-block` how it is spread along the genome (in contiguous segments). `-F` (parameter file) and `-U` (diploid genome in FASTA) are older: `--config` reads the options from a JSON or YAML file, and `--fasta` with `--region` and `--germline-vcf` gives a real reference.
@@ -677,6 +678,17 @@ cellcoal -n1 -s25 -l1000000 -e10000 -u1e-7 -b1 -c1e-3 -S2 1 0.4 2 0.6 --signatur
 ```
 
 Checks: with read counts (20 cells, 500 kb, 30X, rate 1e-5, `--amp-signature pta`, fraction 0.9) the 111 events had a mean VAF of the artifact base of 0.453 and 74% were C>T or G>A; with reads (3 cells, 60 kb, 30X, rate 1e-4) the 18 events had a mean VAF of 0.446 in the BAM files (one simulation each).
+
+**Healthy cells in the tree (`--healthy`).** Real samples can include normal cells whose lineages left the germline very early in development (for example the cells of different colonic crypts), long before the tumor founder appears. `--healthy` replaces some of the `-s` cells by such cells: `-s` still counts all the cells, and the last `cells` of them are healthy (at least 2 cells stay tumor). The tumor cells coalesce as always. Each healthy cell is its own lineage: it leaves the trunk, the branch from the germline root to the tumor founder (branch `-k`), at a time drawn uniformly in the oldest fraction `early` of the trunk, counted from the germline root, and keeps a long old branch to the present, with the mutations of the whole development (the model, the rates and the branch scale are those of the tumor cells, and the cells go through the same genotyping, dropout, amplification and reads). They are named like the other cells (with `-s14` and 5 healthy cells, `cell0010` to `cell0014`), are in the true tree, the trees and the times file, and `samples.tsv` gives them the type `healthy` (the `outgcell` keeps its type and the bulk is `bulk_normal`). A tool that roots at the germline finds the branches that these cells share with the tumor in the trunk. It cannot be combined with a user tree, demes or clones, and rate variation among lineages (`-L`, `-K`) acts on the tumor subtree only.
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--healthy-cells N` | number of healthy cells, counted in `-s` (the tumor cells are the rest, at least 2) | 0 (none) |
+| `--healthy-early F` | each healthy cell leaves the trunk within this fraction (0 to 1) of it, counted from the germline root; needs `--healthy-cells` | 0.1 |
+
+```
+cellcoal -n1 -s30 -l100000 -e10000 -u1e-6 -c1e-3 -C10 -D0.2 -E0.001 --healthy cells=10,early=0.1
+```
 
 **A normal bulk sample (`--bulk-depth`, `--bulk-tumor`, `--bulk-name`).** A caller or a phylogenetic method that roots the tree in the germline needs the normal sample that real data have. With read counts, `--bulk-depth D` adds **one more sample to the VCF**, after the healthy cell (`outgcell`): the reads of a bulk of the healthy genome at depth D, with the same fields as the cells (GT, DP, RC, G10, PL...). It is a mixture of many healthy cells, so it has no dropout, no amplification and no doublets, only the sequencing error `-E` (and `-X`); the depth is Poisson with mean D (all the reads of the site together; the variation of the depth of the cells, `-V`, `-O`, `-J`, does not apply) and the genotype likelihoods are those of the sequencing-error model alone (GATK). The true genotype (TG) is the **germline genotype**: the root of the genealogy with the SNPs of `-c`, which are heterozygous and are listed with `INFO/GERMLINE`. It is not the genotype of the `outgcell`, which is a healthy cell with its own private mutations (the branch `-q`) and its own dropout.
 
@@ -1272,6 +1284,10 @@ Opt-in artifacts that cover a whole haplotype of a cell at a few sites (section 
 **--bulk-depth D, --bulk-tumor F, --bulk-name NAME: normal bulk sample**
 
 With read counts, the normal bulk sample (the healthy genome, optionally mixed with a fraction F of the tumor cells) as one more sample of the VCF; with reads, `normal.bam` (section 5.5). Group `--bulk depth,tumor,name`, for example `--bulk depth=30,tumor=0.05`. See section 5.4.4.
+
+**--healthy-cells N, --healthy-early F: healthy cells in the tree**
+
+N of the `-s` cells are healthy cells, each a long lineage that leaves the trunk (germline root to tumor founder) in the oldest fraction F of it (default 0.1); they are typed `healthy` in `samples.tsv` (section 5.4.4). Group `--healthy cells,early`, for example `--healthy cells=10,early=0.1`.
 
 **--gain-sd S, --gain-len L: amplification gain along the genome**
 

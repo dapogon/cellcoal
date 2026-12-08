@@ -777,6 +777,8 @@ void PrintConfigKeys (FILE *fp)
 				if (*u == '_')
 					*u = '-';
 			}
+		if (strncmp (what, "--healthy-crypts", 16) == 0 || strncmp (what, "--healthy-depth", 15) == 0)		/* hidden for now */
+			continue;
 		fprintf (fp, "%s%-34s %-18s", (col % 2 == 0) ? "\n" : "  ", optionNames[i].name, what);
 		col++;
 		}
@@ -789,7 +791,7 @@ void PrintConfigKeys (FILE *fp)
 		for (i=0; i<e && !dup; i++)
 			if (strcmp (extraOpts[i].key, extraOpts[e].key) == 0)
 				dup = 1;
-		if (dup)
+		if (dup || strcmp (extraOpts[e].opt, "--healthy-crypts") == 0 || strcmp (extraOpts[e].opt, "--healthy-depth") == 0)		/* hidden for now */
 			continue;
 		fprintf (fp, "%s%-34s %-18s", (col % 2 == 0) ? "\n" : "  ", extraOpts[e].key, extraOpts[e].opt);
 		col++;

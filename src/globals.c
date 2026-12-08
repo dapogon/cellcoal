@@ -97,6 +97,8 @@ char				*vcfFieldsSpec = "";	/* --vcf-fields: the FORMAT fields of the VCF with 
 unsigned			vcfFieldMask = VCF_DEFAULT;
 double				insertMean = 400.0, insertSd = 60.0, bulkDepth = 0.0, dupMean = 0.3, qualSd = 0.0, qualSlope = 0.0, strandBias = 0.0;
 char				*contigName = "chr1";
+int					healthyCells = 0, healthyCrypts = 0;	/* --healthy: healthy cells among the -s cells, in this many crypts */
+double				healthyEarly = 0.1, healthyDepth = 0.1;	/* --healthy-early, --healthy-depth */
 double				bulkTumor = 0.0;		/* --bulk-tumor: fraction of tumor cells in the normal bulk sample of the VCF */
 char				*bulkName = "";		/* --bulk-name: name of that sample (empty: bulk) */
 double				gainSd = 0.0;	/* --gain-sd: standard deviation of the log amplification gain of a haplotype (0 = off) */

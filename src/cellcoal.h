@@ -490,6 +490,8 @@ int					RegionPickSite (const int *sites, int n, long int *seed);
 void				SiteRateMultipliers (long int *seed);
 void				RegionRatesInfo (FILE *fp);
 extern char				*contigName;
+extern int				healthyCells, healthyCrypts;
+extern double			healthyEarly, healthyDepth;
 extern double			bulkTumor;
 extern char				*bulkName;
 /* --bulk-depth with read counts: one more sample in the VCF (the healthy genome, optionally with tumor cells), stored as cell number numCells+1 */

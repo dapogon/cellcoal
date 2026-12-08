@@ -824,6 +824,12 @@ read counts, <code>normal.bam</code> with reads)</td>
 <td>no</td>
 </tr>
 <tr class="odd">
+<td><code>--healthy-cells</code>, <code>--healthy-early</code></td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr class="even">
 <td><code>--blocks</code>, <code>--fasta</code>, <code>--region</code>,
 <code>--germline-vcf</code>, <code>--germline-pop</code>,
 <code>--region-rates</code></td>
@@ -2331,6 +2337,60 @@ SBS1 and SBS5 mutations, PTA and one artifact per 200 kb and cell:</p>
 mean VAF of the artifact base of 0.453 and 74% were C&gt;T or G&gt;A;
 with reads (3 cells, 60 kb, 30X, rate 1e-4) the 18 events had a mean VAF
 of 0.446 in the BAM files (one simulation each).</p>
+<p><strong>Healthy cells in the tree (<code>--healthy</code>).</strong>
+Real samples can include normal cells whose lineages left the germline
+very early in development (for example the cells of different colonic
+crypts), long before the tumor founder appears. <code>--healthy</code>
+replaces some of the <code>-s</code> cells by such cells:
+<code>-s</code> still counts all the cells, and the last
+<code>cells</code> of them are healthy (at least 2 cells stay tumor).
+The tumor cells coalesce as always. Each healthy cell is its own
+lineage: it leaves the trunk, the branch from the germline root to the
+tumor founder (branch <code>-k</code>), at a time drawn uniformly in the
+oldest fraction <code>early</code> of the trunk, counted from the
+germline root, and keeps a long old branch to the present, with the
+mutations of the whole development (the model, the rates and the branch
+scale are those of the tumor cells, and the cells go through the same
+genotyping, dropout, amplification and reads). They are named like the
+other cells (with <code>-s14</code> and 5 healthy cells,
+<code>cell0010</code> to <code>cell0014</code>), are in the true tree,
+the trees and the times file, and <code>samples.tsv</code> gives them
+the type <code>healthy</code> (the <code>outgcell</code> keeps its type
+and the bulk is <code>bulk_normal</code>). A tool that roots at the
+germline finds the branches that these cells share with the tumor in the
+trunk. It cannot be combined with a user tree, demes or clones, and rate
+variation among lineages (<code>-L</code>, <code>-K</code>) acts on the
+tumor subtree only.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Option</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>--healthy-cells N</code></td>
+<td>number of healthy cells, counted in <code>-s</code> (the tumor cells
+are the rest, at least 2)</td>
+<td>0 (none)</td>
+</tr>
+<tr class="even">
+<td><code>--healthy-early F</code></td>
+<td>each healthy cell leaves the trunk within this fraction (0 to 1) of
+it, counted from the germline root; needs
+<code>--healthy-cells</code></td>
+<td>0.1</td>
+</tr>
+</tbody>
+</table>
+<pre><code>cellcoal -n1 -s30 -l100000 -e10000 -u1e-6 -c1e-3 -C10 -D0.2 -E0.001 --healthy cells=10,early=0.1</code></pre>
 <p><strong>A normal bulk sample (<code>--bulk-depth</code>,
 <code>--bulk-tumor</code>, <code>--bulk-name</code>).</strong> A caller
 or a phylogenetic method that roots the tree in the germline needs the
@@ -3602,6 +3662,14 @@ optionally mixed with a fraction F of the tumor cells) as one more
 sample of the VCF; with reads, <code>normal.bam</code> (section 5.5).
 Group <code>--bulk depth,tumor,name</code>, for example
 <code>--bulk depth=30,tumor=0.05</code>. See section 5.4.4.</p>
+<p><strong>–healthy-cells N, –healthy-early F: healthy cells in the
+tree</strong></p>
+<p>N of the <code>-s</code> cells are healthy cells, each a long lineage
+that leaves the trunk (germline root to tumor founder) in the oldest
+fraction F of it (default 0.1); they are typed <code>healthy</code> in
+<code>samples.tsv</code> (section 5.4.4). Group
+<code>--healthy cells,early</code>, for example
+<code>--healthy cells=10,early=0.1</code>.</p>
 <p><strong>–gain-sd S, –gain-len L: amplification gain along the
 genome</strong></p>
 <p>Log-standard deviation and mean segment length of the lognormal gain

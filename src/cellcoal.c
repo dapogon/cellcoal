@@ -585,7 +585,7 @@ static void SetCoalescentExpectations (void)
 
 	numNodes = 2 * numCells + 1;
 	maxTreeRateSwitches = numCells;
-    for (i=1; i<numCells; i++) /* ignoring outgroup (healthy cell) */
+    for (i=1; i<numCells-healthyCells; i++) /* ignoring outgroup (healthy cell) and the healthy cells of the crypts */
         {
         a += 1.0/(double)i;
         a2 += 1.0/(double)pow(i,2);
