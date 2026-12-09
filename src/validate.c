@@ -170,7 +170,7 @@ void CheckModeOptions (void)
 		{"-A (amplification error)", meanAmplificationError > 0.0},
 		{"-E (sequencing error)", sequencingError > 0.0},
 		{"-X (error matrix)", thereIsEij == YES},
-		{"--gain-sd/--gain-len", gainSd > 0.0 || gainLen > 0.0},
+		{"--gain-sd/--gain-len", gainSd > 0.0 || gainLen > 0.0 || gainSharedSd > 0.0},
 		{"--amp-signature", ampSignatureFile != NULL},
 		{"--artifact-rate", artifactRate > 0.0},
 		{NULL, 0}
@@ -276,16 +276,16 @@ static void SetVCFFields (void)
 void CheckReadOptions (void)
 	{
 	SetVCFFields ();
-	if (gainSd > 0.0 || gainLen > 0.0)
+	if (gainSd > 0.0 || gainLen > 0.0 || gainSharedSd > 0.0)
 		{
-		if (!(gainSd > 0.0 && gainLen > 0.0))
+		if (!(gainLen > 0.0 && (gainSd > 0.0 || gainSharedSd > 0.0)))
 			{
-			fprintf (stderr, "\nERROR: --gain-sd and --gain-len go together\n");
+			fprintf (stderr, "\nERROR: --gain-len and --gain-sd (or --gain-shared-sd, or both) go together\n");
 			exit (-1);
 			}
 		if (doNGS == NO)
 			{
-			fprintf (stderr, "\nERROR: --gain-sd needs read counts (-C)\n");
+			fprintf (stderr, "\nERROR: --gain-sd and --gain-shared-sd need read counts (-C)\n");
 			exit (-1);
 			}
 		}

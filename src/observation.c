@@ -159,7 +159,7 @@ void FreeGain (void)
 
 	if (gainIv != NULL)
 		{
-		for (k=0; k<2*(numCells+1); k++)
+		for (k=0; k<3*(numCells+1); k++)
 			{
 			free (gainIv[k].e);
 			free (gainIv[k].v);
@@ -182,12 +182,16 @@ void BuildGain (long int *seed)
 		base = (uint64_t) adoSeedOpt ^ 0x1234567887654321ULL;
 	else
 		base = ((uint64_t)(RandomUniform (seed) * 4294967296.0) << 32) | (uint64_t)(RandomUniform (seed) * 4294967296.0);
-	gainIv = (GainIv*) Checked (calloc(2 * (numCells + 1), sizeof(GainIv)), "Could not allocate the gain segments\n");
+	gainIv = (GainIv*) Checked (calloc(3 * (numCells + 1), sizeof(GainIv)), "Could not allocate the gain segments\n");
 	end = adoOrigin + numSites;
 	for (i=0; i<numCells+1; i++)
-		for (g=0; g<2; g++)
+		for (g=0; g<3; g++)		/* 0, 1: the two haplotypes (--gain-sd); 2: the gain shared by both (--gain-shared-sd) */
 			{
-			GainIv *v = &gainIv[2 * i + g];
+			GainIv *v = &gainIv[3 * i + g];
+			double sd = (g < 2) ? gainSd : gainSharedSd;
+
+			if (g == 2 && gainSharedSd <= 0.0)
+				continue;
 
 			x = base ^ ((uint64_t)(i + 1) * 0x9E3779B97F4A7C15ULL) ^ ((uint64_t)(g + 1) * 0xC2B2AE3D27D4EB4FULL);
 			(void) SplitMix64 (&x);
@@ -217,7 +221,7 @@ void BuildGain (long int *seed)
 							}
 						}
 					v->e[v->n] = (long)(e0 - adoOrigin);
-					v->v[v->n++] = (float) exp (gainSd * z - 0.5 * gainSd * gainSd);
+					v->v[v->n++] = (float) exp (sd * z - 0.5 * sd * sd);
 					}
 				pos += len;
 				}
@@ -225,9 +229,8 @@ void BuildGain (long int *seed)
 	gainOn = YES;
 	}
 
-double GainAt (int node, int genome, long site)
+static double GainOf (GainIv *v, long site)
 	{
-	GainIv	*v = &gainIv[2 * node + genome];
 	int		lo = 0, hi = v->n - 1;
 
 	while (lo < hi)	/* first segment whose end is beyond the site */
@@ -239,6 +242,16 @@ double GainAt (int node, int genome, long site)
 			lo = mid + 1;
 		}
 	return (v->n > 0) ? (double) v->v[lo] : 1.0;
+	}
+
+/* the gain of a haplotype of a cell: its own (--gain-sd) times the one shared by the two haplotypes of the cell (--gain-shared-sd) */
+double GainAt (int node, int genome, long site)
+	{
+	double g = GainOf (&gainIv[3 * node + genome], site);
+
+	if (gainSharedSd > 0.0)
+		g *= GainOf (&gainIv[3 * node + 2], site);
+	return g;
 	}
 
 void AllelicDropout (long int *seed)

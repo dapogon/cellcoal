@@ -86,7 +86,8 @@ static const GroupKey groupKeys[] =
 	{"amplification", "error",     'L', "-A", "amplification error: mean:variance:two-templates, where two-templates is 0 (all four templates are possible, the default) or 1 (only two templates) (e.g. error=0.05:0.01:0)"},
 	{"amplification", "cell-var",  'S', "--amp-cell-var", "variance of the mean amplification error among cells"},
 	{"amplification", "signature", 'S', "--amp-signature", "96-context profile of the substitutions of the amplification error (needs error)"},
-	{"amplification", "gain-sd",   'S', "--gain-sd", "log-sd of the amplification gain of every haplotype and cell (needs gain-len)"},
+	{"amplification", "gain-sd",   'S', "--gain-sd", "log-sd of the amplification gain of every haplotype and cell, independent for the two haplotypes: it unbalances the alleles (needs gain-len)"},
+	{"amplification", "gain-shared-sd", 'S', "--gain-shared-sd", "log-sd of an amplification gain shared by the two haplotypes of a cell: it changes the depth, not the allelic balance (needs gain-len)"},
 	{"amplification", "gain-len",  'S', "--gain-len", "mean length in sites of the segments of constant gain"},
 
 	{"depth", "mean",              'L', "-C", "mean read depth (coverage)"},

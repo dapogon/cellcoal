@@ -105,6 +105,7 @@ double				gainSd = 0.0;	/* --gain-sd: standard deviation of the log amplificatio
 double				lossRate = 0.0, gainRate = 0.0, segLen = 1000.0, segLossLen = 0.0, segGainLen = 0.0;	/* --seg-loss-rate, --seg-len: copy-number losses of segments (rate per genome and generation, mean length in sites) */
 int					doPhase = 0;
 int					numSegLoss = 0, numSegGain = 0, snvsLostBySegments = 0;
+double				gainSharedSd = 0.0;	/* --gain-shared-sd: log-sd of the amplification gain shared by the two haplotypes of a cell (0 = off) */
 double				gainLen = 0.0;	/* --gain-len: mean length (sites) of the segments of constant gain */
 int					gainOn = 0;
 char				*ampSignatureFile = NULL;	/* --amp-signature: 96-context profile of the amplification errors (COSMIC format) */

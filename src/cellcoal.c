@@ -414,7 +414,7 @@ static void ObserveGenomes (int dataSetNum, long int *seed)
 		else
 			AllelicDropout (seed);
 		}
-	if (gainSd > 0.0)			/* amplification gain along the genome (--gain-sd, --gain-len) */
+	if (gainSd > 0.0 || gainSharedSd > 0.0)			/* amplification gain along the genome (--gain-sd, --gain-shared-sd, --gain-len) */
 		BuildGain (seed);
 	if (meanGenotypingError > 0)
 		{

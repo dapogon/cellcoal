@@ -1970,7 +1970,7 @@ cd "$ROOT"
 echo "2g69. --wga mda|pta: hidden shortcut with theoretical starting values; explicit options are kept"
 cd "$TMP" && mkdir -p wga && cd wga
 "$BIN" -n1 -s4 -l20000 -e1000 -u1e-7 -C10 -#1 --wga mda -ow1 >W1.txt 2>&1 && grep -q "gain-sd 0.8" W1.txt && grep -q -- "-D0.2" W1.txt && ok "--wga mda sets the starting options" || bad "--wga mda"
-"$BIN" -n1 -s4 -l20000 -e1000 -u1e-7 -C10 -#1 --wga pta -D0.4 --gain-sd 0.1 -ow2 >W2.txt 2>&1 && ! grep -q -- "-D0.05" W2.txt && ! grep -q "gain-sd 0.2" W2.txt && grep -q "gain-len 180000" W2.txt && ok "options given by the user are not replaced" || bad "--wga with explicit options"
+"$BIN" -n1 -s4 -l20000 -e1000 -u1e-7 -C10 -#1 --wga pta -D0.4 --gain-sd 0.1 -ow2 >W2.txt 2>&1 && ! grep -q -- "-D0.02" W2.txt && ! grep -q "gain-sd 0.37" W2.txt && grep -q "gain-len 200000" W2.txt && grep -q "gain-shared-sd 0.31" W2.txt && ok "options given by the user are not replaced" || bad "--wga with explicit options"
 printf 'replicates: 1\ncells: 4\nsites: 20000\npopulation_size: 1000\nmutation_rate: 1e-7\ncoverage: 10\nwga: mda\nseed: 1\n' > w.yaml
 "$BIN" --config w.yaml -ow3 >W3.txt 2>&1 && grep -q "^--wga mda" W3.txt && ok "wga: key in a configuration file" || bad "wga key"
 "$BIN" -n1 -s4 -l1000 -e1000 -u1e-7 --wga foo >W4.txt 2>&1; [ $? -ne 0 ] && grep -q "mda, pta or none" W4.txt && ok "--wga with an unknown method is refused" || bad "--wga foo"
@@ -2089,7 +2089,7 @@ PC="-n2 -s10 -l30000 -u1e-6 -e10000 -b1 -C20 -E0.001 -4 -#7"
 "$BIN" $PC -A0.02 0.0002 0 --amp-signature "$ROOT/data/signatures/PTA_artifact_SCAN2.txt" -ops2 >/dev/null 2>&1
 "$BIN" $PC --wga pta -ops3 >PS3.txt 2>&1
 "$BIN" $PC --wga pta --amp-signature "$ROOT/data/signatures/PTA_artifact_SCAN2.txt" -ops4 >/dev/null 2>&1
-"$BIN" $PC -J5 --gain-sd 0.55 --gain-len 180000 --ado-block 5000 -D0.05 -A0.01 0.002 0 -ops5 >/dev/null 2>&1
+"$BIN" $PC -J5 --gain-sd 0.37 --gain-shared-sd 0.31 --gain-len 200000 --ado-block 5000 -D0.02 -A0.01 0.002 0 -ops5 >/dev/null 2>&1
 rows() { grep -v '^#\|^\[\|^[0-9]*$' "$1/vcf" | md5sum; }
 [ "$(rows ps1)" = "$(rows ps2)" ] && [ -s ps1/vcf ] && ok "--amp-signature pta gives the same data as the file of SCAN2" || bad "--amp-signature pta"
 grep -q -- "--amp-signature pta" PS3.txt && [ "$(rows ps3)" = "$(rows ps4)" ] && [ "$(rows ps3)" != "$(rows ps5)" ] && ok "--wga pta includes the PTA signature (and it changes the errors)" || bad "--wga pta signature"
@@ -2288,6 +2288,35 @@ P
 "$BIN" $HC --healthy cells=3 --healthy-crypts 4 -ohr2 >HR2.txt 2>&1; [ $? -ne 0 ] && grep -q "healthy-crypts" HR2.txt && ok "--healthy-crypts above the healthy cells is refused" || bad "--healthy crypts"
 "$BIN" $HC --healthy-early 0.2 -ohr3 >HR3.txt 2>&1; [ $? -ne 0 ] && grep -q "need --healthy-cells" HR3.txt && ok "--healthy-early without --healthy is refused" || bad "--healthy-early alone"
 "$BIN" $HC --healthy cells=4,early=2 -ohr4 >HR4.txt 2>&1; [ $? -ne 0 ] && grep -q "has to be in" HR4.txt && ok "--healthy-early above 1 is refused" || bad "--healthy-early range"
+cd "$ROOT"
+
+echo "2g77. --gain-shared-sd: a gain shared by both haplotypes changes the depth but not the allelic balance"
+cd "$TMP" && mkdir -p gsh && cd gsh
+GB="-n1 -s12 -l1000000 -u1e-9 -e1000 -b1 -c3e-3 -C30 -E0.001 --coverage 20000 --ado-seed 9 -#4"
+"$BIN" $GB --gain-shared-sd 0.4 --gain-len 50000 -oS >/dev/null 2>&1
+"$BIN" $GB --gain-sd 0.4 --gain-len 50000 -oH >/dev/null 2>&1
+"$BIN" $GB -oN >/dev/null 2>&1
+python3 -I - "$ROOT" <<'P' && ok "shared gain: windows of depth vary (like the haplotype gain), no overdispersion of the allele counts; haplotype gain: overdispersion" || bad "--gain-shared-sd"
+import sys, statistics as st
+sys.path.insert(0, sys.argv[1] + "/tools")
+import het_overdispersion as H
+def cv(d):
+    r = [l.rstrip("\n").split("\t") for l in open(d + "/coverage.tsv")][1:]
+    w = [[float(x) for x in row[4:] if x != "NA"] for row in r]
+    out = []
+    for c in range(len(w[0])):
+        s = [x[c] for x in w]; out.append(st.pstdev(s) / st.mean(s))
+    return st.mean(out)
+def rho(d):
+    per = H.from_vcf(d + "/vcf"); allobs = [x for v in per.values() for x in v]
+    return H.rho_mom(allobs)[0]
+cs, ch, cn = cv("S"), cv("H"), cv("N")
+rs, rh, rn = rho("S"), rho("H"), rho("N")
+assert cs > 0.2 and cn < 0.12, (cs, ch, cn)          # the depth of the windows varies with the shared gain, and not without any gain
+assert abs(rs) < 0.012 and abs(rn) < 0.012, (rs, rn)  # a shared gain does not unbalance the two alleles
+assert rh > 0.04, rh                                  # the gain of each haplotype does
+P
+"$BIN" -n1 -s5 -l1000 -u1e-6 -e1000 -b1 -C10 --gain-shared-sd 0.5 -oGD >GD.txt 2>&1; [ $? -ne 0 ] && grep -aq "go together" GD.txt && ok "--gain-shared-sd needs --gain-len" || bad "--gain-shared-sd without --gain-len"
 cd "$ROOT"
 
 [ $fail -eq 0 ] && echo "All tests passed" || echo "Some tests FAILED"

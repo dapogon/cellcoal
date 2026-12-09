@@ -69,5 +69,6 @@
 	X(healthy_cells,  "--healthy-cells",  '\301', 1, healthyCells, 0)  \
 	X(healthy_crypts, "--healthy-crypts", '\302', 1, healthyCrypts, 0) \
 	X(healthy_early,  "--healthy-early",  '\303', 2, healthyEarly, 0.1) \
-	X(healthy_depth,  "--healthy-depth",  '\304', 2, healthyDepth, 0.1)
+	X(healthy_depth,  "--healthy-depth",  '\304', 2, healthyDepth, 0.1) \
+	X(gain_shared_sd, "--gain-shared-sd", '\305', 2, gainSharedSd, 0)
 #endif

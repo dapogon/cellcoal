@@ -405,7 +405,7 @@ extern double				minAltVaf;
 extern double				adoBlockLen;
 extern char				*signatureFile;
 extern char				*ampSignatureFile;
-extern double				gainSd, gainLen;
+extern double				gainSd, gainLen, gainSharedSd;
 extern int					doBam, doFastq, readLen;
 extern double				lossRate, gainRate, segLen, segLossLen, segGainLen;
 extern int					numSegLoss, numSegGain, snvsLostBySegments;
