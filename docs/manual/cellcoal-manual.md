@@ -427,7 +427,7 @@ In a Wright-Fisher population a generation is one round of reproduction, so the 
 |---|---|
 | Trees file | Newick, one tree per line, each ending in `;` and a new line. The replicate *i* uses the tree *i*; a file with one tree is used by all the replicates, and a file with several needs at least as many trees as replicates |
 | Tree | rooted and binary, with the tumor cells only (CellCoal adds the healthy cell as outgroup; `--no-outgroup` removes it). All the trees have the same number of cells, and `-s` is ignored (the cells are the leaves) |
-| Cell names | letters and numbers (`cell0001`, `cell0002`, ...); they are the names in the outputs |
+| Cell names | letters and numbers (`tumor0001`, `tumor0002`, ...; those of `cellforward` are like that); they are the names in the outputs |
 | Branch lengths | **expected number of mutations per site and haplotype** (a diploid site has two, and every mutation falls on one of them), not time: CellCoal does not multiply them by `-u`. A program that works in generations multiplies them by its mutation rate (`--mutation-rate` in `cellforward`) |
 | Clones table (optional) | `clones.tsv` with the columns `replicate`, `cell`, `clone`, ... (the names of the cells are those of the tree). `cellcoal -T` does not read it yet; it is for the analysis of the results |
 

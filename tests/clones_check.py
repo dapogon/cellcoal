@@ -164,7 +164,7 @@ def newick_pair_times(nwk, n):
     depth = [0.0] * len(parent)             # distance to the root
     for v in range(1, len(parent)):         # parents are numbered before their children
         depth[v] = depth[parent[v]] + length[v]
-    leaf = {int(name[v][4:]) - 1: v for v in range(len(parent)) if name[v]}
+    leaf = {int(name[v].lstrip("abcdefghijklmnopqrstuvwxyz")) - 1: v for v in range(len(parent)) if name[v]}
     anc = {}
     for c, v in leaf.items():
         chain = []
@@ -201,7 +201,7 @@ def forward_replicates(tmp, gr, cells):
     for line in open(os.path.join(out, "clones.tsv")).read().splitlines()[1:]:
         r, c, k = line.split("\t")[:3]
         if int(r) in keep:
-            clones.setdefault(int(r), {})[int(c[4:]) - 1] = int(k)
+            clones.setdefault(int(r), {})[int(c.lstrip("abcdefghijklmnopqrstuvwxyz")) - 1] = int(k)
     trees = open(os.path.join(out, "trees.nwk")).read().splitlines()
     res = []
     for r in sorted(clones)[:REPS]:

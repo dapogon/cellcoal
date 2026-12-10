@@ -1,4 +1,4 @@
-"""Pair statistics of a tree in Newick (cellNNNN leaves), shared by the tests of cellforward."""
+"""Pair statistics of a tree in Newick (tumorNNNN leaves), shared by the tests of cellforward."""
 
 
 def newick_pair_times(nwk, n, distance=False):
@@ -31,7 +31,7 @@ def newick_pair_times(nwk, n, distance=False):
     depth = [0.0] * len(parent)             # distance to the root
     for v in range(1, len(parent)):         # parents are numbered before their children
         depth[v] = depth[parent[v]] + length[v]
-    leaf = {int(name[v][4:]) - 1: v for v in range(len(parent)) if name[v]}
+    leaf = {int(name[v].lstrip("abcdefghijklmnopqrstuvwxyz")) - 1: v for v in range(len(parent)) if name[v]}
     anc = {}
     for c, v in leaf.items():
         chain = []

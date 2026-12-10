@@ -211,7 +211,7 @@ static void Usage (FILE *fp)
 "  --seed X            seed of the random numbers (default: from the clock; it is written in log.txt)\n"
 "  -o, --output DIR    folder of the results (default cellforward_out)\n"
 "  -h, --help          this help\n\n"
-"results (in the folder): trees.nwk (one tree per line, the cells are cell0001, cell0002, ...), clones.tsv (the clone of every sampled\n"
+"results (in the folder): trees.nwk (one tree per line, the cells are tumor0001, tumor0002, ...), clones.tsv (the clone of every sampled\n"
 "cell), drivers.tsv (every clone: its parent, birth time, birth rate and cells), summary.tsv (one line per replicate), log.txt\n\n"
 "example, with CellCoal simulating the genotypes on the trees:\n"
 "  %s --birth 0.5 --death 0.1 --size 100000 --driver-rate 1e-5 --driver-effect 0.1 -s 30 -n 100 -o fwd\n"
@@ -1019,7 +1019,7 @@ static void WriteNewick (FILE *fp, int node, int parentKept)
 		}
 	else
 		{
-		fprintf (fp, "cell%04d", leafOfNode[node]);
+		fprintf (fp, "tumor%04d", leafOfNode[node]);
 		h = treeEnd;
 		}
 	if (parentKept >= 0)
@@ -1174,7 +1174,7 @@ static double SampleAndWriteTree (FILE *fpTrees, FILE *fpClones, int rep, int *s
 		if (fpClones != NULL)
 			{
 			k = cellClone[v];
-			fprintf (fpClones, "%d\tcell%04ld\t%d\t%d\t%.6g\t%.6g\n", rep, i + 1, k, cloneDepth[k], cloneRate[k], mutatorsOn ? cellMult[v] : 1.0);
+			fprintf (fpClones, "%d\ttumor%04ld\t%d\t%d\t%.6g\t%.6g\n", rep, i + 1, k, cloneDepth[k], cloneRate[k], mutatorsOn ? cellMult[v] : 1.0);
 			sampledClones[k]++;
 			}
 		}
@@ -1318,7 +1318,7 @@ static double	*fDepth, *fHidden;
 static void WriteNewickFast (FILE *fp, int node, int parent)
 	{
 	if (node < sampleSize)
-		fprintf (fp, "cell%04d", fLeafLabel[node] + 1);
+		fprintf (fp, "tumor%04d", fLeafLabel[node] + 1);
 	else
 		{
 		fputc ('(', fp);
@@ -1534,7 +1534,7 @@ static void FastTree (FILE *fpTrees, FILE *fpClones, FILE *fpDrivers, FILE *fpSu
 	WriteNewickFast (fpTrees, k + root, -1);
 	fputs (";\n", fpTrees);
 	for (i=0; i<k; i++)
-		fprintf (fpClones, "%d\tcell%04d\t0\t0\t1\t1\n", rep, i + 1);
+		fprintf (fpClones, "%d\ttumor%04d\t0\t0\t1\t1\n", rep, i + 1);
 	if (N >= 0.0)
 		fprintf (fpDrivers, "%d\t0\t-1\t0\t0\t1\t%.0f\t%d\t%.6g\n", rep, N, k, deathRate);
 	else

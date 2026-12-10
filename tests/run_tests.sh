@@ -1725,7 +1725,7 @@ python3 "$ROOT/tests/forward_theory.py" "$FWD" > fwd_theory.out 2>&1 && ok "cell
 mkdir -p lowc && cd lowc && "$BIN" -n1 -s4 -l20000 -e1000 -u1e-7 -C0.5 -#1 -olc > LC.txt 2>&1; rc=$?; "$BIN" -n1 -s4 -l2000 -e1000 -u1e-7 -C0 -#1 -olc0 > LC0.txt 2>&1; rc0=$?; cd ..
 [ $rc -eq 0 ] && [ $rc0 -ne 0 ] && ok "-C below 1 (low-pass) is accepted, and -C0 is still an error" || bad "-C below 1 (rc $rc, rc0 $rc0)"
 rm -rf FW; "$FWD" --birth 0.5 --death 0.1 --size 5000 --driver-rate 1e-4 --driver-effect 0.1 -s 12 -n 7 --mutation-rate 1e-5 --seed 3 -o FW > fw.out 2>&1
-[ "$(wc -l < FW/trees.nwk | tr -d ' ')" = "7" ] && [ "$(head -1 FW/trees.nwk | tr -cd 'c' | wc -c | tr -d ' ')" -ge "12" ] && [ "$(tail -n +2 FW/clones.tsv | wc -l | tr -d ' ')" = "84" ] && ok "cellforward writes one tree per replicate, and the clone of every sampled cell (7 replicates x 12 cells)" || bad "cellforward outputs"
+[ "$(wc -l < FW/trees.nwk | tr -d ' ')" = "7" ] && [ "$(head -1 FW/trees.nwk | grep -o 'tumor[0-9]*' | wc -l | tr -d ' ')" -ge "12" ] && [ "$(tail -n +2 FW/clones.tsv | wc -l | tr -d ' ')" = "84" ] && ok "cellforward writes one tree per replicate, and the clone of every sampled cell (7 replicates x 12 cells)" || bad "cellforward outputs"
 rm -rf FW2; "$FWD" --birth 0.5 --death 0.1 --size 5000 --driver-rate 1e-4 --driver-effect 0.1 -s 12 -n 7 --mutation-rate 1e-5 --seed 3 -o FW2 > /dev/null 2>&1
 cmp -s FW/trees.nwk FW2/trees.nwk && ok "cellforward: the same seed gives the same trees" || bad "cellforward is not reproducible"
 rm -rf FC; "$BIN" -n7 -s12 -l5000 -u1e-6 -TFW/trees.nwk -1 -#4 -oFC > fc.out 2>&1

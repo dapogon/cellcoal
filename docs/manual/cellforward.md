@@ -63,7 +63,7 @@ cellcoal -n100 -s30 -l10000 -Tfwd/trees.nwk
 
 | File | Content |
 |---|---|
-| `trees.nwk` | one tree per line (replicate *i* is line *i*), cells `cell0001`, `cell0002`, ...; for `cellcoal -T` |
+| `trees.nwk` | one tree per line (replicate *i* is line *i*), cells `tumor0001`, `tumor0002`, ...; for `cellcoal -T` |
 | `clones.tsv` | replicate, cell, clone, number of drivers, birth rate relative to a cell without drivers, mutation factor of the cell |
 | `drivers.tsv` | for every clone with cells: replicate, clone, parent clone (-1 for the first), drivers, time of its birth, relative birth rate, cells at the end, cells in the sample |
 | `summary.tsv` | per replicate: attempts (tumors that died out or were too small before this one), time, cells, clones, maximum number of drivers, time to the MRCA of the sample (generations before the end) |
