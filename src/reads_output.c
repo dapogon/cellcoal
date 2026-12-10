@@ -79,7 +79,7 @@ void PrintCATGHeader (FILE *fp)
 
 	fprintf (fp,"%d %d\n",NUM_TAXA, numSNVs);
 	for (i=0; i<numCells; i++)
-		fprintf (fp,"%s%04d ", inCellName,i+1);
+		fprintf (fp,"%s ", CellLabel (i));
 
 	if (numOutgroup == 1) fprintf (fp,"%s ", outCellName);
 	}
@@ -706,7 +706,7 @@ static void PrintVCFHeader (FILE *fp)
 	if (doUserTree == NO)
 		{
 		for (i=0; i<numCells; i++)
-			fprintf (fp,"\t%s%04d", inCellName, i+1);
+			fprintf (fp,"\t%s", CellLabel (i));
 		if (numOutgroup == 1) fprintf (fp,"\t%s", outCellName);
 		}
 	else
@@ -1076,7 +1076,7 @@ void WriteCellParams (int replicate)
 		int dbl = (cell[i].hasDoublet == YES);
 
 		if (doUserTree == NO)
-			fprintf (fp, "%s%04d", inCellName, i+1);
+			fprintf (fp, "%s", CellLabel (i));
 		else
 			fprintf (fp, "%s", cellNames[i]);
 		fprintf (fp, "\t%.6f\t", cellCovMult ? cellCovMult[i] : 1.0);
@@ -1149,7 +1149,7 @@ void WriteSamples (int replicate)
 	for (i=0; i<numCells; i++)
 		{
 		if (doUserTree == NO)
-			fprintf (fp, "%s%04d\t%s\n", inCellName, i+1, (i >= numCells - healthyCells) ? "healthy" : "tumor");
+			fprintf (fp, "%s\t%s\n", CellLabel (i), (i >= numCells - healthyCells) ? "healthy" : "tumor");
 		else
 			fprintf (fp, "%s\ttumor\n", cellNames[i]);
 		}

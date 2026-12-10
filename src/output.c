@@ -92,6 +92,29 @@ void PrepareSeparateFiles (int replicate)
 /**************** Print Trees ***************/
 /*  Print trees to treefile in Newick format */
 
+/* The name of cell i (0-based): the prefix and four digits (cell0001). With --healthy-cells the name says what the cell is: the tumor cells are
+   tumor0001, tumor0002... and the healthy ones healthy0001... (the last cells; each type is numbered from 1). Eight names are kept, so that a
+   call can have two of them. */
+const char *CellLabelP (const char *prefix, int i)
+	{
+	static char ring[8][MAX_NAME];
+	static int  k = 0;
+	char		*b = ring[k = (k + 1) & 7];
+
+	if (healthyCells > 0 && doUserTree == NO)
+		{
+		int nT = numCells - healthyCells;
+
+		if (i < nT)
+			snprintf (b, MAX_NAME, "%s%04d", (strcmp (prefix, "cell") == 0) ? "tumor" : prefix, i + 1);
+		else
+			snprintf (b, MAX_NAME, "%s%04d", (strcmp (inCellName, "tumcell") == 0) ? "healthycell" : "healthy", i - nT + 1);
+		}
+	else
+		snprintf (b, MAX_NAME, "%s%04d", prefix, i + 1);
+	return b;
+	}
+
 void PrintTree (TreeNode *treeRoot, FILE *fp)
     {
     if (numOutgroup == 0 && healthyCells == 0 && treeRoot == healthyRoot && coalTreeMRCA != NULL)
@@ -125,7 +148,7 @@ void WriteTree (TreeNode *p, FILE *fp)
             {
 			if (doUserTree == NO)
 				//fprintf (fp, "tumcell%04d:%.10g", Index(p),p->branchLength);
-				fprintf (fp, "%s%04d:%.10g", inCellName, Index(p),p->branchLength);
+				fprintf (fp, "%s:%.10g", CellLabel (Index(p) - 1), p->branchLength);
 			else
 				fprintf (fp, "%s:%.10g", p->name,p->branchLength);
             }
@@ -216,14 +239,14 @@ static void PrintRowLabel (FILE *fp, int i, int kind)
 		if (i == numCells)
 			fprintf (fp, "%s%c  ", outCellName, kind);
 		else if (doUserTree == NO)
-			fprintf (fp, "%s%04d%c  ", inCellName, i+1, kind);
+			fprintf (fp, "%s%c  ", CellLabel (i), kind);
 		else
 			fprintf (fp, "%c%-*s ", kind, stringPrecision, cellNames[i]);
 		}
 	else if (i == numCells)
 		fprintf (fp, "%s ", outCellName);
 	else if (doUserTree == NO)
-		fprintf (fp, "%s%04d ", inCellName, i+1);
+		fprintf (fp, "%s ", CellLabel (i));
 	else
 		fprintf (fp, kind == LABEL_SPACED ? "%-*s " : "%-*s", stringPrecision, cellNames[i]);
 	}
@@ -556,7 +579,7 @@ static void PrintHaplotypeRow (FILE *fp, int row, const int *sites, int n, int k
 static void PrintCopyLabel (FILE *fp, int i, char kind, int rank)
 	{
 	if (doUserTree == NO)
-		fprintf (fp, "%s%04d%c%d ", inCellName, i+1, kind, rank);
+		fprintf (fp, "%s%c%d ", CellLabel (i), kind, rank);
 	else
 		fprintf (fp, "%c%d%-*s ", kind, rank, stringPrecision, cellNames[i]);
 	}
@@ -1605,7 +1628,7 @@ void WriteADOCells (const double *rate, int replicate)
 		if (i == numCells)
 			fprintf (fp, "%s", outCellName);
 		else if (doUserTree == NO)
-			fprintf (fp, "%s%04d", inCellName, i+1);
+			fprintf (fp, "%s", CellLabel (i));
 		else
 			fprintf (fp, "%s", cellNames[i]);
 		fprintf (fp, "\t%.6f\n", rate[i]);

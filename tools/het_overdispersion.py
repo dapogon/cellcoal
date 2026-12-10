@@ -13,7 +13,7 @@ Two inputs:
         het_overdispersion.py counts counts.tsv.gz
 Real data: allele counts at the heterozygous sites of a truth set (for NA12878, GIAB HG001 v4.2.1; the cesga-box job hetvaf_counts makes that table
 with samtools mpileup). The values used to calibrate `--wga pta` are in data/wga/pta_uniformity.md."""
-import sys, gzip, math, statistics as st, collections
+import sys, gzip, math, re, statistics as st, collections
 
 MIN_DEPTH = 10
 DROPOUT = 0.03
@@ -30,7 +30,7 @@ def from_vcf(path, minn=MIN_DEPTH):
             continue
         irc = q[8].split(":").index("RC"); ref = "ACGT".index(q[3]); rcs = {}
         for ci in range(9, len(H)):
-            if H[ci].startswith("cell"):
+            if re.match(r"^(cell|tumcell|tumor|healthy|healthycell)\d{4}$", H[ci]):          # the cells (not the outgroup cell, nor the bulk samples)
                 rcs[H[ci]] = [int(x) for x in q[ci].split(":")[irc].split(",")]
         tot = [sum(v[a] for v in rcs.values()) for a in range(4)]
         alt = max((a for a in range(4) if a != ref), key=lambda a: tot[a])      # ALT can list error alleles first

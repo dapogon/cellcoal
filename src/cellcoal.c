@@ -924,7 +924,7 @@ int main (int argc, char **argv)
 		fprintf (fpCoverage, "replicate\tstart\tend\tn_sites");
 		for (ic=0; ic<numCells; ic++)
 			if (doUserTree == NO)
-				fprintf (fpCoverage, "\t%s%04d", inCellName, ic+1);
+				fprintf (fpCoverage, "\t%s", CellLabel (ic));
 			else
 				fprintf (fpCoverage, "\t%s", cellNames[ic]);
 		fprintf (fpCoverage, "\n");

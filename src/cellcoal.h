@@ -34,6 +34,8 @@ void 	PrintHeader (FILE *fp);
 void	PrintCheck (FILE *fp);
 extern int	checkOnly;
 extern void 	PrintUsage (FILE *fp);
+const char *	CellLabelP (const char *prefix, int i);
+#define CellLabel(i)	CellLabelP (inCellName, (i))
 extern const char	*GroupNameAt (int i);
 extern const char	*SimilarLongOption (const char *opt);
 extern void 	PrintHelp (FILE *fp);

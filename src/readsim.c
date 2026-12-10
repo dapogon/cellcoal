@@ -1178,7 +1178,7 @@ void GenerateReadLevel (long int *seed, int dataSetNum)
 		for (i=0; i<nrouts; i++)
 			{
 			if (i < numCells)
-				snprintf (rg, sizeof(rg), "cell%04d", i + 1);
+				snprintf (rg, sizeof(rg), "%s", CellLabelP ("cell", i));
 			else
 				snprintf (rg, sizeof(rg), "normal");
 			ReadOutOpen (rg, &routs[i]);
@@ -1219,7 +1219,7 @@ void GenerateReadLevel (long int *seed, int dataSetNum)
 					if (readDonor[i] >= 0)
 						{
 						if (doUserTree == NO)
-							fprintf (fd, "%s%04d\t%s%04d\n", inCellName, i + 1, inCellName, readDonor[i] + 1);
+							fprintf (fd, "%s\t%s\n", CellLabel (i), CellLabel (readDonor[i]));
 						else
 							fprintf (fd, "%s\t%s\n", cellNames[i], cellNames[readDonor[i]]);
 						}
@@ -1282,7 +1282,7 @@ void GenerateReadLevel (long int *seed, int dataSetNum)
 		char	rgi[64];
 
 		if (i < numCells)
-			snprintf (rgi, sizeof(rgi), "cell%04d", i + 1);
+			snprintf (rgi, sizeof(rgi), "%s", CellLabelP ("cell", i));
 		else
 			snprintf (rgi, sizeof(rgi), "normal");
 		StartStream (base, (uint64_t) i + 1);
@@ -1334,7 +1334,7 @@ void WriteTruthVcf (int dataSetNum)
 	fprintf (fp, "##FORMAT=<ID=GT,Number=1,Type=String,Description=\"True genotype (maternal|paternal)\">\n");
 	fprintf (fp, "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT");
 	for (i=0; i<numCells; i++)
-		fprintf (fp, "\tcell%04d", i + 1);
+		fprintf (fp, "\t%s", CellLabelP ("cell", i));
 	fprintf (fp, "\n");
 		}
 	started = 1;

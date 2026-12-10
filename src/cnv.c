@@ -1087,7 +1087,7 @@ void WriteCnvSegments (int replicate)
 		int		g, k, ncand = 0, nseg = 0, nb = 0, ci;
 
 		if (doUserTree == NO)
-			snprintf (name, sizeof (name), "%s%04d", inCellName, i + 1);
+			snprintf (name, sizeof (name), "%s", CellLabel (i));
 		else
 			snprintf (name, sizeof (name), "%s", cellNames[i]);
 		pm = pp = -1;
@@ -1158,7 +1158,7 @@ static void LeafNames (TreeNode *p, char *buf, size_t cap, int *count)
 	if (p->left == NULL && p->right == NULL && p->label >= 0 && p->label < numCells)
 		{
 		if (doUserTree == NO)
-			snprintf (name, sizeof (name), "%s%04d", inCellName, p->label + 1);
+			snprintf (name, sizeof (name), "%s", CellLabel (p->label));
 		else
 			snprintf (name, sizeof (name), "%s", cellNames[p->label]);
 		if (strlen (buf) + strlen (name) + 2 < cap)

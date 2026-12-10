@@ -127,7 +127,7 @@ void WriteArtifacts (int replicate)
 		const ArtifactRec *a = &artList[k];
 
 		if (doUserTree == NO)
-			fprintf (artFile, "%d\t%s%04d", replicate + 1, inCellName, a->cell + 1);
+			fprintf (artFile, "%d\t%s", replicate + 1, CellLabel (a->cell));
 		else
 			fprintf (artFile, "%d\t%s", replicate + 1, cellNames[a->cell]);
 		fprintf (artFile, "\t%ld\t%s\t%c\t%c\t%.4f\n", a->site + 1, a->hap == MATERNAL ? "maternal" : "paternal", "ACGT"[a->allele], "ACGT"[a->alt], a->f);

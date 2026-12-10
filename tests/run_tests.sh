@@ -2368,5 +2368,34 @@ P
 "$BIN" -n1 -s4 -l3000 -u1e-6 -e1000 -C10 -E0.001 --tumor-bulk depth=50 --bam -otb7 >TB7.txt 2>&1; [ $? -ne 0 ] && grep -aq "needs read counts" TB7.txt && ok "--tumor-bulk-depth is refused in the reads mode" || bad "--tumor-bulk with --bam"
 cd "$ROOT"
 
+echo "2g79. --healthy-cells: the names of the cells say what they are"
+cd "$TMP" && mkdir -p hn && cd hn
+HN="-n1 -s8 -l20000 -e1000 -u1e-6 -c5e-4 -C10 -E0.001 -6 -1 -3 -#5"
+"$BIN" $HN --healthy cells=3 -oh1 >/dev/null 2>&1
+"$BIN" $HN -oh0 >/dev/null 2>&1
+"$BIN" -n1 -s6 -l40000 -u1e-7 -e1000 -b1 -C10 -E0.001 -A0.01 0.001 0 --bam --healthy cells=2 -#3 -oh2 >/dev/null 2>&1
+python3 -I - <<'P' && ok "healthy cells: tumor0001... and healthy0001... in the VCF, samples.tsv, trees, genotype files and BAM files; cell0001... without the option" || bad "names of the healthy cells"
+import os
+def cols(f):
+    for l in open(f):
+        if l.startswith("#CHROM"):
+            return l.rstrip("\n").split("\t")[9:]
+exp = ["tumor%04d" % i for i in range(1, 6)] + ["healthy%04d" % i for i in range(1, 4)] + ["outgcell"]
+assert cols("h1/vcf") == exp, cols("h1/vcf")
+assert cols("h0/vcf") == ["cell%04d" % i for i in range(1, 9)] + ["outgcell"], cols("h0/vcf")
+t = [l.split("\t") for l in open("h1/samples.tsv").read().split("\n") if l]
+assert [(a, b.strip()) for a, b in t[1:]] == [(n, "tumor") for n in exp[:5]] + [(n, "healthy") for n in exp[5:]]
+trees = open("h1/trees").read()
+for n in exp[:-1]:
+    assert (n + ":") in trees, n
+assert "cell00" not in trees
+for f in ("snv_gen", "full_gen"):
+    txt = open("h1/" + f).read()
+    assert "tumor0001" in txt and "healthy0003" in txt and "cell0001" not in txt, f
+files = sorted(os.listdir("h2/reads_1"))
+assert "tumor0004.bam" in files and "healthy0002.bam" in files and "cell0001.bam" not in files, files
+P
+cd "$ROOT"
+
 [ $fail -eq 0 ] && echo "All tests passed" || echo "Some tests FAILED"
 exit $fail
