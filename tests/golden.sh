@@ -10,7 +10,7 @@ run g3  -n3 -s8 -l500 -u1e-6 -e1000 -b1 -C10 -E0.001 -A0.01 0.0002 0 -D0.1 -1 -3
 run g4  -n2 -s10 -l800 -u1e-7 -e1000 -b1 -C8 -E0.002 -A0.01 0.0002 0 -D0.2 --ado-block 200 -g1 -c0.001 -4 -5 -6
 run g5  -n1 -s8 -l500 -u1e-6 -e1000 -b1 -C10 -E0.001 -J0.3 -P0.1 0.001 --min-alt-reads 2 -8 -9 -0 --bcf
 run g6  -n2 -s8 -l400 -u1e-6 -e1000 -b1 -C10 -E0.001 -A0.01 0.0002 0 --amp-cell-var 0.00005 --gain-sd 0.4 --gain-len 100 -8
-run g7  -n1 -s6 -l30000 -u2e-8 -e1000 -b1 -C10 -E0.001 -A0.01 0.0002 0 -D0.1 --ado-block 3000 --gain-sd 0.4 --gain-len 5000 --bam --fastq --bulk-depth 10
+run g7  -n1 -s6 -l30000 -u2e-8 -e1000 -b1 -C10 -E0.001 -A0.01 0.0002 0 -D0.1 --ado-block 3000 --gain-sd 0.4 --gain-len 5000 --bam --fastq --normal-bulk-depth 10
 run g8  -n1 -s6 -l20000 -u2e-8 -e1000 -b1 -C10 -E0.002 -A0.01 0.0002 0 --qual-sd 0.7 --qual-slope 2 --strand-bias 0.6 --bam --fastq
 run g9  -n1 -s6 -u1e-8 -e1000 -b1 -C10 -E0.001 -l20000 --blocks 3 --contig 1 -8
 run g10 -n1 -s6 -u1e-8 -e1000 -b1 -C10 -E0.001 -l10000 --blocks 3 --contig 1 --bam

@@ -894,7 +894,7 @@ cd "$ROOT"
 
 echo "2g34. --bam / --fastq: paired-end reads of the amplified cells (molecules, PCR duplicates)"
 mkdir -p "$TMP/rd" && rm -rf "$TMP/rd"/* && cd "$TMP/rd"
-"$BIN" -n1 -s3 -l60000 -u1e-7 -e1000 -b1 -C10 -E0.001 -A0.01 0.0002 0 -D0.2 --ado-block 3000 --ado-seed 3 --gain-sd 0.4 --gain-len 5000 --bam --fastq --bulk-depth 20 --dup-mean 0.3 -oA -#5 >/dev/null 2>&1
+"$BIN" -n1 -s3 -l60000 -u1e-7 -e1000 -b1 -C10 -E0.001 -A0.01 0.0002 0 -D0.2 --ado-block 3000 --ado-seed 3 --gain-sd 0.4 --gain-len 5000 --bam --fastq --normal-bulk-depth 20 --dup-mean 0.3 -oA -#5 >/dev/null 2>&1
 ROOT="$ROOT" python3 - <<'P' && ok "reads: sorted paired BAM+BAI, depth, duplicates, errors, FASTQ agrees with the BAM" || bad "read-level simulator"
 import sys, gzip, glob, subprocess
 sys.path.insert(0, __import__("os").environ["ROOT"] + "/tools")
@@ -1442,7 +1442,7 @@ cd "$ROOT"
 
 echo "2g53. The reads mode is parallel by cells and gives the same files for any number of threads"
 cd "$TMP"
-A="-n1 -s6 -l20000 -u1e-7 -e10000 -C10 -E0.001 -D0.1 --ado-block 2000 --gain-sd 0.4 --gain-len 3000 -A0.01 0.0002 0 --qual-sd 0.5 --strand-bias 0.5 --fastq --bam --bulk-depth 5 -#4"
+A="-n1 -s6 -l20000 -u1e-7 -e10000 -C10 -E0.001 -D0.1 --ado-block 2000 --gain-sd 0.4 --gain-len 3000 -A0.01 0.0002 0 --qual-sd 0.5 --strand-bias 0.5 --fastq --bam --normal-bulk-depth 5 -#4"
 OMP_NUM_THREADS=1 "$BIN" $A -oTH1 >/dev/null 2>&1; OMP_NUM_THREADS=3 "$BIN" $A -oTH3 >/dev/null 2>&1
 same=1
 for f in cell0001.bam cell0006.bam normal.bam cell0002.R1.fastq.gz cell0005.R2.fastq.gz truth.vcf; do cmp -s TH1/reads_1/$f TH3/reads_1/$f || { same=0; echo "    differs: $f"; }; done
@@ -1943,7 +1943,7 @@ if command -v python3 >/dev/null; then
   "$BIN" -n1 -s6 -#4 -l60000 -u1e-8 -e1000 -C8 -E0 --bam --indel-rate 12 --indel-repeat 25 -oIR >/dev/null 2>&1
   "$BIN" -n1 -s6 -#4 -l60000 -u1e-8 -e1000 -C8 -E0 --bam --indel-rate 12 -oIB >/dev/null 2>&1
   python3 replen.py IR/reads_1 repeat && python3 replen.py IB/reads_1 base && python3 indelchk.py IR/reads_1 >/dev/null 2>&1 && ok "--indel-repeat 25: most indels are slippages in repeats (and a few without it), reads agree with the truth" || bad "indel repeat"
-  "$BIN" -n1 -s6 -#4 -l40000 -u1e-8 -e1000 -C15 -E0 --bulk-depth 15 --bam --germline-indel-rate 1e-3 -oIG >/dev/null 2>&1
+  "$BIN" -n1 -s6 -#4 -l40000 -u1e-8 -e1000 -C15 -E0 --normal-bulk-depth 15 --bam --germline-indel-rate 1e-3 -oIG >/dev/null 2>&1
   python3 replen.py IG/reads_1 germline && python3 indelchk.py IG/reads_1 >/dev/null 2>&1 && ok "--germline-indel-rate: germline indels (flag GERMLINE) in all the cells, reads agree with the truth" || bad "germline indels"
 else echo "  skip (python3 not installed)"; fi
 "$BIN" -n1 -s3 -l1000 -u1e-7 -e1000 -C5 --bam --indel-rate 1 --indel-max 101 -oIE >/dev/null 2>&1 && bad "--indel-max 101 accepted" || ok "--indel-max above 100 is rejected"
@@ -2155,15 +2155,15 @@ P
 "$BIN" -n1 -s3 -l1000 -u1e-6 -e1000 --artifact-rate 1e-5 -oar4 >AR4.txt 2>&1; [ $? -ne 0 ] && grep -q "needs read counts" AR4.txt && ok "--artifact-rate needs -C or reads" || bad "--artifact-rate without -C"
 "$BIN" $AC --artifact-rate 1e-5 --artifact-frac-var 0.3 -oar5 >AR5.txt 2>&1; [ $? -ne 0 ] && grep -q "frac\*(1-frac)" AR5.txt && ok "a variance of the fraction that a Beta cannot have is refused" || bad "--artifact-frac-var"
 cd "$ROOT"
-echo "2g75. --bulk-depth with read counts: normal bulk sample in the VCF (germline genotype, optional tumor fraction)"
+echo "2g75. --normal-bulk-depth with read counts: normal bulk sample in the VCF (germline genotype, optional tumor fraction)"
 cd "$TMP" && mkdir -p bk && cd bk
 BC="-n1 -s20 -l100000 -u1e-6 -e10000 -c1e-3 -C10 -D0.2 -E0.001 -#7"
 "$BIN" $BC -obk0 >/dev/null 2>&1
-"$BIN" $BC --bulk-depth 30 -obk1 >/dev/null 2>&1
-"$BIN" $BC --bulk-depth 30 --bulk-tumor 0.1 -obk2 >/dev/null 2>&1
-"$BIN" $BC --bulk depth=30,tumor=0.1 -obk3 >/dev/null 2>&1
-"$BIN" $BC --bulk-depth 30 --bulk-tumor 0.1 --bulk-name NORMAL -obk4 >/dev/null 2>&1
-python3 -I - <<'P' && ok "bulk normal: column after the outgroup, depth, germline heterozygotes with TG, no tumor alleles without --bulk-tumor, VAF f*alt/2n with it, cells unchanged" || bad "bulk normal content"
+"$BIN" $BC --normal-bulk-depth 30 -obk1 >/dev/null 2>&1
+"$BIN" $BC --normal-bulk-depth 30 --normal-bulk-contamination 0.1 -obk2 >/dev/null 2>&1
+"$BIN" $BC --normal-bulk depth=30,contamination=0.1 -obk3 >/dev/null 2>&1
+"$BIN" $BC --normal-bulk-depth 30 --normal-bulk-contamination 0.1 --normal-bulk-name NORMAL -obk4 >/dev/null 2>&1
+python3 -I - <<'P' && ok "bulk normal: column after the outgroup, depth, germline heterozygotes with TG, no tumor alleles without --normal-bulk-contamination, VAF f*alt/2n with it, cells unchanged" || bad "bulk normal content"
 import sys
 def load(f):
     hdr, H, R = [], None, []
@@ -2218,7 +2218,7 @@ for r in R2:
     exp += d * ((1 - p) * 0.001 + p * (1 - 0.001 / 3))	# reads that are not the reference: errors of the reference templates, and the alternate templates that stay
 assert exp > 100 and 0.9 < obs / exp < 1.1, (obs, exp)
 P
-python3 -I - <<'P' && ok "--bulk depth=,tumor= is the same as the options; --bulk-name names the column" || bad "bulk group / name"
+python3 -I - <<'P' && ok "--normal-bulk depth=,contamination= is the same as the options; --normal-bulk-name names the column" || bad "bulk group / name"
 import sys
 a = [l for l in open("bk2/vcf") if not l.startswith("##filedate")]
 b = [l for l in open("bk3/vcf") if not l.startswith("##filedate")]
@@ -2227,12 +2227,12 @@ assert a == b
 assert [l for l in c if l.startswith("#CHROM")][0].split("\t")[-1] == "NORMAL"
 P
 [ "$(tr '\n\t' '  ' < bk1/samples.tsv)" = "sample type cell0001 tumor cell0002 tumor cell0003 tumor cell0004 tumor cell0005 tumor cell0006 tumor cell0007 tumor cell0008 tumor cell0009 tumor cell0010 tumor cell0011 tumor cell0012 tumor cell0013 tumor cell0014 tumor cell0015 tumor cell0016 tumor cell0017 tumor cell0018 tumor cell0019 tumor cell0020 tumor outgcell healthy bulk bulk_normal " ] && [ "$(tail -1 bk4/samples.tsv)" = "$(printf 'NORMAL\tbulk_normal')" ] && ok "samples.tsv gives the type of every sample of the VCF (tumor, healthy, bulk_normal)" || bad "samples.tsv"
-"$BIN" $BC --bulk-tumor 0.1 -obk5 >BK5.txt 2>&1; [ $? -ne 0 ] && grep -q "need --bulk-depth" BK5.txt && ok "--bulk-tumor without --bulk-depth is refused" || bad "--bulk-tumor alone"
-"$BIN" $BC --bulk-depth 30 --bulk-tumor 1 -obk6 >BK6.txt 2>&1; [ $? -ne 0 ] && grep -q "has to be from 0 up to" BK6.txt && ok "--bulk-tumor of 1 or more is refused" || bad "--bulk-tumor range"
-"$BIN" $(echo $BC | sed 's/-E0.001/-E0/') --bulk-depth 30 --bulk-tumor 0.1 -obk10 >BK10.txt 2>&1; [ $? -ne 0 ] && grep -q "needs a sequencing error" BK10.txt && ok "--bulk-tumor without sequencing error is refused" || bad "--bulk-tumor with -E0"
-"$BIN" -n1 -s5 -l1000 -u1e-6 -e1000 --bulk-depth 30 -obk7 >BK7.txt 2>&1; [ $? -ne 0 ] && grep -q "needs read counts" BK7.txt && ok "--bulk-depth needs read counts or reads" || bad "--bulk-depth without -C"
-"$BIN" $BC --bulk-depth 30 -0 -Z -obk8 >BK8.txt 2>&1; [ $? -ne 0 ] && grep -q "no-vcf" BK8.txt && ok "--bulk-depth with read counts cannot be combined with no-vcf" || bad "--bulk-depth with -Z"
-"$BIN" -n1 -s4 -l3000 -u1e-6 -e1000 -C10 --bulk-depth 30 --bulk-tumor 0.1 --bam -obk9 >BK9.txt 2>&1; [ $? -ne 0 ] && grep -q "options of the read counts" BK9.txt && ok "--bulk-tumor is refused in the reads mode" || bad "--bulk-tumor with --bam"
+"$BIN" $BC --normal-bulk-contamination 0.1 -obk5 >BK5.txt 2>&1; [ $? -ne 0 ] && grep -q "need --normal-bulk-depth" BK5.txt && ok "--normal-bulk-contamination without --normal-bulk-depth is refused" || bad "--normal-bulk-contamination alone"
+"$BIN" $BC --normal-bulk-depth 30 --normal-bulk-contamination 1 -obk6 >BK6.txt 2>&1; [ $? -ne 0 ] && grep -q "has to be from 0 up to" BK6.txt && ok "--normal-bulk-contamination of 1 or more is refused" || bad "--normal-bulk-contamination range"
+"$BIN" $(echo $BC | sed 's/-E0.001/-E0/') --normal-bulk-depth 30 --normal-bulk-contamination 0.1 -obk10 >BK10.txt 2>&1; [ $? -ne 0 ] && grep -q "needs a sequencing error" BK10.txt && ok "--normal-bulk-contamination without sequencing error is refused" || bad "--normal-bulk-contamination with -E0"
+"$BIN" -n1 -s5 -l1000 -u1e-6 -e1000 --normal-bulk-depth 30 -obk7 >BK7.txt 2>&1; [ $? -ne 0 ] && grep -q "needs read counts" BK7.txt && ok "--normal-bulk-depth needs read counts or reads" || bad "--normal-bulk-depth without -C"
+"$BIN" $BC --normal-bulk-depth 30 -0 -Z -obk8 >BK8.txt 2>&1; [ $? -ne 0 ] && grep -q "no-vcf" BK8.txt && ok "--normal-bulk-depth with read counts cannot be combined with no-vcf" || bad "--normal-bulk-depth with -Z"
+"$BIN" -n1 -s4 -l3000 -u1e-6 -e1000 -C10 --normal-bulk-depth 30 --normal-bulk-contamination 0.1 --bam -obk9 >BK9.txt 2>&1; [ $? -ne 0 ] && grep -q "options of the read counts" BK9.txt && ok "--normal-bulk-contamination is refused in the reads mode" || bad "--normal-bulk-contamination with --bam"
 cd "$ROOT"
 
 echo "2g76. --healthy: healthy cells, each a long lineage that leaves the trunk early in development"
@@ -2322,8 +2322,8 @@ cd "$ROOT"
 echo "2g78. --tumor-bulk: a tumor bulk sample of the VCF, separate from the normal bulk"
 cd "$TMP" && mkdir -p tbk && cd tbk
 TC="-n1 -s20 -l100000 -u1e-6 -e10000 -c5e-4 -C10 -E0.001 -D0.1 -#5"
-"$BIN" $TC --bulk depth=30 -otb0 >/dev/null 2>&1
-"$BIN" $TC --bulk depth=30 --tumor-bulk depth=100,purity=0.8,name=TUMOR -otb1 >/dev/null 2>&1
+"$BIN" $TC --normal-bulk depth=30 -otb0 >/dev/null 2>&1
+"$BIN" $TC --normal-bulk depth=30 --tumor-bulk depth=100,purity=0.8,name=TUMOR -otb1 >/dev/null 2>&1
 "$BIN" $TC --tumor-bulk depth=100,purity=1 -otb2 >/dev/null 2>&1
 python3 -I - <<'P' && ok "tumor bulk: own column after the normal bulk, type bulk_tumor, TG '.', INFO/TBAF = expected VAF (observed alt reads match), purity scales it, the cells and the normal bulk do not change" || bad "tumor bulk content"
 def load(f):
@@ -2364,7 +2364,7 @@ P
 "$BIN" $TC --tumor-bulk purity=0.5 -otb3 >TB3.txt 2>&1; [ $? -ne 0 ] && grep -aq "need --tumor-bulk-depth" TB3.txt && ok "--tumor-bulk-purity without --tumor-bulk-depth is refused" || bad "--tumor-bulk-purity alone"
 "$BIN" $TC --tumor-bulk depth=50,purity=1.2 -otb4 >TB4.txt 2>&1; [ $? -ne 0 ] && grep -aq "above 0 up to 1" TB4.txt && ok "--tumor-bulk-purity above 1 is refused" || bad "--tumor-bulk-purity range"
 "$BIN" $(echo $TC | sed 's/-E0.001/-E0/') --tumor-bulk depth=50 -otb5 >TB5.txt 2>&1; [ $? -ne 0 ] && grep -aq "needs a sequencing error" TB5.txt && ok "--tumor-bulk-depth without sequencing error is refused" || bad "--tumor-bulk -E0"
-"$BIN" $TC --bulk depth=30,name=X --tumor-bulk depth=50,name=X -otb6 >TB6.txt 2>&1; [ $? -ne 0 ] && grep -aq "has to be different" TB6.txt && ok "the two bulk samples need different names" || bad "bulk names"
+"$BIN" $TC --normal-bulk depth=30,name=X --tumor-bulk depth=50,name=X -otb6 >TB6.txt 2>&1; [ $? -ne 0 ] && grep -aq "has to be different" TB6.txt && ok "the two bulk samples need different names" || bad "bulk names"
 "$BIN" -n1 -s4 -l3000 -u1e-6 -e1000 -C10 -E0.001 --tumor-bulk depth=50 --bam -otb7 >TB7.txt 2>&1; [ $? -ne 0 ] && grep -aq "needs read counts" TB7.txt && ok "--tumor-bulk-depth is refused in the reads mode" || bad "--tumor-bulk with --bam"
 cd "$ROOT"
 

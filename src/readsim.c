@@ -4,7 +4,7 @@
    gain (--gain-sd) and the allelic dropout (the lost segments are not covered).
    The fragments are molecules: errors of the amplification are carried by the molecule and are copied to its PCR duplicates (--dup-mean);
    sequencing errors (-E) are drawn independently in every read. Output: one BAM (+ BAI) and/or FASTQ.gz pair per cellIdx, the reference (ref.fa)
-   and, with --bulk-depth, the BAM of the healthy genome. The BAM flag 0x400 marks the PCR duplicates, the tag MI is the molecule and HP the haplotype. */
+   and, with --normal-bulk-depth, the BAM of the healthy genome. The BAM flag 0x400 marks the PCR duplicates, the tag MI is the molecule and HP the haplotype. */
 
 #include <limits.h>
 #include "cellcoal.h"
@@ -1070,7 +1070,7 @@ static long SimulateGenome (int cellIdx0, double depth, int amplified, const cha
 	}
 
 /********************************** GenerateReadLevel ***********************************/
-/* Output slots: one per cell and one for the healthy genome (--bulk-depth). Without --blocks they are opened and closed here;
+/* Output slots: one per cell and one for the healthy genome (--normal-bulk-depth). Without --blocks they are opened and closed here;
    with --blocks they stay open from the first block to FinishReadLevel. */
 static ReadOut	*routs = NULL;
 static int		nrouts = 0;

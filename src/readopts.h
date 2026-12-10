@@ -8,7 +8,7 @@
 	X(read_len,       "--read-len",       '\202', 1, readLen,     150)  \
 	X(insert_mean,    "--insert-mean",    '\203', 2, insertMean,  400)  \
 	X(insert_sd,      "--insert-sd",      '\204', 2, insertSd,    60)   \
-	X(bulk_depth,     "--bulk-depth",     '\207', 2, bulkDepth,   0)    \
+	X(normal_bulk_depth, "--normal-bulk-depth",     '\207', 2, bulkDepth,   0)    \
 	X(contig,         "--contig",         '\210', 3, contigName,  0)    \
 	X(dup_mean,       "--dup-mean",       '\211', 2, dupMean,     0.3)    \
 	X(blocks,         "--blocks",         '\212', 1, blocksN,     0)      \
@@ -64,8 +64,8 @@
 	X(artifact_cell_var, "--artifact-cell-var", '\274', 2, artifactCellVar, 0)  \
 	X(artifact_frac,  "--artifact-frac",  '\275', 2, artifactFrac, 0.9)  \
 	X(artifact_frac_var, "--artifact-frac-var", '\276', 2, artifactFracVar, 0.01) \
-	X(bulk_tumor,     "--bulk-tumor",     '\277', 2, bulkTumor,  0)    \
-	X(bulk_name,      "--bulk-name",      '\300', 3, bulkName,   0)    \
+	X(normal_bulk_contamination, "--normal-bulk-contamination",     '\277', 2, bulkTumor,  0)    \
+	X(normal_bulk_name, "--normal-bulk-name",      '\300', 3, bulkName,   0)    \
 	X(healthy_cells,  "--healthy-cells",  '\301', 1, healthyCells, 0)  \
 	X(healthy_crypts, "--healthy-crypts", '\302', 1, healthyCrypts, 0) \
 	X(healthy_early,  "--healthy-early",  '\303', 2, healthyEarly, 0.1) \

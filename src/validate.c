@@ -78,29 +78,29 @@ void CheckOptionCombinations (void)
 		}
 	}
 	{
-	/* --bulk-depth: the healthy bulk of the reads mode (normal.bam) or, with read counts, one more sample of the VCF */
+	/* --normal-bulk-depth: the healthy bulk of the reads mode (normal.bam) or, with read counts, one more sample of the VCF */
 	int counts = (doNGS == YES && doBam == NO && doFastq == NO), readsMode = (doBam == YES || doFastq == YES);
 
 	if (bulkDepth > 0.0 && !counts && !readsMode)
 		{
-		fprintf (stderr, "\n!!! PARAMETER ERROR: --bulk-depth needs read counts (-C), where it is the normal bulk sample of the VCF, or reads (--bam, --fastq), where it is normal.bam\n\n");
+		fprintf (stderr, "\n!!! PARAMETER ERROR: --normal-bulk-depth needs read counts (-C), where it is the normal bulk sample of the VCF, or reads (--bam, --fastq), where it is normal.bam\n\n");
 		exit (-1);
 		}
 	if (bulkDepth > 0.0 && counts && doPrintVCF == NO)
 		{
-		fprintf (stderr, "\n!!! PARAMETER ERROR: with read counts --bulk-depth is a sample of the VCF: it cannot be combined with --output no-vcf\n\n");
+		fprintf (stderr, "\n!!! PARAMETER ERROR: with read counts --normal-bulk-depth is a sample of the VCF: it cannot be combined with --output no-vcf\n\n");
 		exit (-1);
 		}
-	if (ExtraOptionGiven ("--bulk-tumor") || ExtraOptionGiven ("--bulk-name"))
+	if (ExtraOptionGiven ("--normal-bulk-contamination") || ExtraOptionGiven ("--normal-bulk-name"))
 		{
 		if (bulkDepth <= 0.0)
 			{
-			fprintf (stderr, "\n!!! PARAMETER ERROR: --bulk-tumor and --bulk-name need --bulk-depth (the depth of the normal bulk sample)\n\n");
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --normal-bulk-contamination and --normal-bulk-name need --normal-bulk-depth (the depth of the normal bulk sample)\n\n");
 			exit (-1);
 			}
 		if (!counts)
 			{
-			fprintf (stderr, "\n!!! PARAMETER ERROR: --bulk-tumor and --bulk-name are options of the read counts (-C): in the reads mode the bulk (normal.bam) is the healthy genome\n\n");
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --normal-bulk-contamination and --normal-bulk-name are options of the read counts (-C): in the reads mode the bulk (normal.bam) is the healthy genome\n\n");
 			exit (-1);
 			}
 		}
@@ -138,19 +138,19 @@ void CheckOptionCombinations (void)
 			}
 		if (bulkDepth > 0.0 && strcmp (TBULK_NAME, BULK_NAME) == 0)
 			{
-			fprintf (stderr, "\n!!! PARAMETER ERROR: --tumor-bulk-name has to be different from --bulk-name (both are samples of the VCF)\n\n");
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --tumor-bulk-name has to be different from --normal-bulk-name (both are samples of the VCF)\n\n");
 			exit (-1);
 			}
 		}
 	}
 	if (bulkTumor > 0.0 && sequencingError <= 0.0)
 		{
-		fprintf (stderr, "\n!!! PARAMETER ERROR: --bulk-tumor needs a sequencing error (-E, for example 0.001): the reads of the tumor cells add alleles that a genotype of the healthy genome does not have, and without error their likelihood is zero\n\n");
+		fprintf (stderr, "\n!!! PARAMETER ERROR: --normal-bulk-contamination needs a sequencing error (-E, for example 0.001): the reads of the tumor cells add alleles that a genotype of the healthy genome does not have, and without error their likelihood is zero\n\n");
 		exit (-1);
 		}
 	if (bulkTumor < 0.0 || bulkTumor >= 1.0)
 		{
-		fprintf (stderr, "\n!!! PARAMETER ERROR: --bulk-tumor is the fraction of tumor cells in the bulk and has to be from 0 up to (not including) 1\n\n");
+		fprintf (stderr, "\n!!! PARAMETER ERROR: --normal-bulk-contamination is the fraction of tumor cells in the bulk and has to be from 0 up to (not including) 1\n\n");
 		exit (-1);
 		}
 	}

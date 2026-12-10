@@ -27,7 +27,7 @@ def read_vcf_depth(path, with_healthy=False):
     """returns (cell names, site positions, matrix sites x cells of DP); the healthy cell (last column) is dropped by default"""
     op = gzip.open if str(path).endswith(".gz") else open
     names, pos, rows = None, [], []
-    nbulk = 0                                             # --bulk-depth, --tumor-bulk-depth: the last columns are bulk samples, after the healthy cell
+    nbulk = 0                                             # --normal-bulk-depth, --tumor-bulk-depth: the last columns are bulk samples, after the healthy cell
     with op(path, "rt", errors="ignore") as fh:
         for line in fh:
             if line.startswith("##SAMPLE=") and "bulk sample:" in line:

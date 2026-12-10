@@ -101,8 +101,8 @@ int					healthyCells = 0, healthyCrypts = 0;	/* --healthy: healthy cells among t
 double				healthyEarly = 0.1, healthyDepth = 0.1;	/* --healthy-early, --healthy-depth */
 double				tumorBulkDepth = 0.0, tumorBulkPurity = 0.8;	/* --tumor-bulk-depth, --tumor-bulk-purity */
 char				*tumorBulkName = "";	/* --tumor-bulk-name (empty: tumor_bulk) */
-double				bulkTumor = 0.0;		/* --bulk-tumor: fraction of tumor cells in the normal bulk sample of the VCF */
-char				*bulkName = "";		/* --bulk-name: name of that sample (empty: bulk) */
+double				bulkTumor = 0.0;		/* --normal-bulk-contamination: fraction of tumor cells in the normal bulk sample of the VCF */
+char				*bulkName = "";		/* --normal-bulk-name: name of that sample (empty: bulk) */
 double				gainSd = 0.0;	/* --gain-sd: standard deviation of the log amplification gain of a haplotype (0 = off) */
 double				lossRate = 0.0, gainRate = 0.0, segLen = 1000.0, segLossLen = 0.0, segGainLen = 0.0;	/* --seg-loss-rate, --seg-len: copy-number losses of segments (rate per genome and generation, mean length in sites) */
 int					doPhase = 0;

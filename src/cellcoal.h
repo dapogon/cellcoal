@@ -495,7 +495,7 @@ extern double			healthyEarly, healthyDepth;
 extern double			bulkTumor, tumorBulkDepth, tumorBulkPurity;
 extern char				*tumorBulkName;
 extern char				*bulkName;
-/* --bulk-depth with read counts: one more sample in the VCF (the healthy genome, optionally with tumor cells), stored as cell number numCells+1 */
+/* --normal-bulk-depth with read counts: one more sample in the VCF (the healthy genome, optionally with tumor cells), stored as cell number numCells+1 */
 #define BULK_COUNTS	(bulkDepth > 0.0 && doNGS == YES && doBam == NO && doFastq == NO)
 #define BULKI		(numCells + 1)
 /* --tumor-bulk-depth with read counts: one more sample in the VCF, a mixture of the tumor cells (purity tumorBulkPurity) and the healthy genome;

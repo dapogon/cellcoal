@@ -80,7 +80,7 @@ if a.bulk:
 if a.vcf:
     pos, vaf_true, vaf_obs, depth = [], [], [], []
     ncells = 0
-    nbulk = 0                                             # --bulk-depth, --tumor-bulk-depth: the last columns are bulk samples, after the healthy cell
+    nbulk = 0                                             # --normal-bulk-depth, --tumor-bulk-depth: the last columns are bulk samples, after the healthy cell
     for l in open(a.vcf, errors="replace"):
         if l.startswith("##SAMPLE=") and "bulk sample:" in l:
             nbulk += 1

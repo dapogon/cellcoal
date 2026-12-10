@@ -614,7 +614,7 @@ static void VCFSiteLine (FILE *fp, int j)
 		const double *glp = GetSiteGL (i, j, glbuf);
 		VCFCellFields (fp, &CS(i,j), glp, cell[i].doublet ? &CD(i,j) : NULL, cell[i].hasDoublet, &allSites[j], referenceAllele, npairs, pa1, pa2, i, j);
 		}
-	if (BULK_COUNTS)	/* --bulk-depth: the normal bulk sample is the last column */
+	if (BULK_COUNTS)	/* --normal-bulk-depth: the normal bulk sample is the last column */
 		{
 		double glbuf[GL_NUM];
 
@@ -1129,7 +1129,7 @@ void SetupCellCoverage (long int *seed)
 	}
 
 /********************* WriteSamples  ************************/
-/* samples.tsv: the type of every sample of the VCF with read counts (NAME<TAB>TYPE: tumor, healthy for the outgroup cell, bulk_normal for --bulk-depth),
+/* samples.tsv: the type of every sample of the VCF with read counts (NAME<TAB>TYPE: tumor, healthy for the outgroup cell, bulk_normal for --normal-bulk-depth),
    the convention of CellPars and CellMAPLE (--samples, --cell-types). It is the same for all the replicates, so it is written once (with the first replicate). */
 void WriteSamples (int replicate)
 	{

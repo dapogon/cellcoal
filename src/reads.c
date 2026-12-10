@@ -33,7 +33,7 @@ void AllocateCellStructure(void)
 		siteGL = (double**) Checked (calloc(numSites, sizeof(double*)), "Could not allocate the siteGL structure\n");
 		}
 
-	cell = (CellStr*) calloc(numCells+3, sizeof(CellStr));	/* after the cells: the normal bulk (--bulk-depth) and the tumor bulk (--tumor-bulk-depth) samples with read counts, when there are */
+	cell = (CellStr*) calloc(numCells+3, sizeof(CellStr));	/* after the cells: the normal bulk (--normal-bulk-depth) and the tumor bulk (--tumor-bulk-depth) samples with read counts, when there are */
 	if (!cell)
 		{
 		fprintf (stderr, "Could not allocate cell (%zu)\n", (numCells+1) * sizeof(CellStr));
@@ -94,7 +94,7 @@ static void TotalReadCountsAtSite (int j)
 	
 	numAltAlleles = 0;
 	{
-	/* the ALT column lists the alleles seen in any sample, the bulk samples (--bulk-depth, --tumor-bulk-depth) included */
+	/* the ALT column lists the alleles seen in any sample, the bulk samples (--normal-bulk-depth, --tumor-bulk-depth) included */
 	int		bulkRC[4] = {0, 0, 0, 0}, bb;
 
 	if (BULK_COUNTS)
@@ -1000,7 +1000,7 @@ static void GLModelGATK (const int *readCount, double (*logGL)[4])
 		
 	}
 
-/* Genotype likelihoods of the bulk normal sample (--bulk-depth with read counts): the sequencing-error model only (the GATK model),
+/* Genotype likelihoods of the bulk normal sample (--normal-bulk-depth with read counts): the sequencing-error model only (the GATK model),
    because there is no amplification and no allelic dropout. It sets the ML genotype of c and gives the 10 values and their maximum (as GenotypeLikelihoods). */
 void BulkSiteGL (CellSiteStr *c, double *glOut)
 	{
@@ -1035,11 +1035,11 @@ void BulkSiteGL (CellSiteStr *c, double *glOut)
 		}
 	}
 
-/* The reads of the bulk normal sample at site jj (--bulk-depth with read counts). The sample is a mixture of DNA: the healthy genome
-   (the germline genotype, the root of the genealogy, with the SNPs of -c) and, with --bulk-tumor F, the tumor cells in the proportion F (all the cells of the
+/* The reads of the bulk normal sample at site jj (--normal-bulk-depth with read counts). The sample is a mixture of DNA: the healthy genome
+   (the germline genotype, the root of the genealogy, with the SNPs of -c) and, with --normal-bulk-contamination F, the tumor cells in the proportion F (all the cells of the
    sample in equal parts; the DNA of each is that of its copies, so deletions and gains change the local proportion). Every read comes from a template chosen
    by its share of the DNA, with the sequencing error of the cells and nothing else: no amplification, no dropout, no doublets, no artifacts. The depth is Poisson
-   with mean --bulk-depth (all the haplotypes together). The true genotype (TG) is the germline one. */
+   with mean --normal-bulk-depth (all the haplotypes together). The true genotype (TG) is the germline one. */
 static void BulkAtSite (int slot, double depth, double tumor, int jj, double **ngsEij, long int *seed)
 	{
 	CellSiteStr	*b = &CS(slot, jj);
