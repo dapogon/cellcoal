@@ -2319,5 +2319,54 @@ P
 "$BIN" -n1 -s5 -l1000 -u1e-6 -e1000 -b1 -C10 --gain-shared-sd 0.5 -oGD >GD.txt 2>&1; [ $? -ne 0 ] && grep -aq "go together" GD.txt && ok "--gain-shared-sd needs --gain-len" || bad "--gain-shared-sd without --gain-len"
 cd "$ROOT"
 
+echo "2g78. --tumor-bulk: a tumor bulk sample of the VCF, separate from the normal bulk"
+cd "$TMP" && mkdir -p tbk && cd tbk
+TC="-n1 -s20 -l100000 -u1e-6 -e10000 -c5e-4 -C10 -E0.001 -D0.1 -#5"
+"$BIN" $TC --bulk depth=30 -otb0 >/dev/null 2>&1
+"$BIN" $TC --bulk depth=30 --tumor-bulk depth=100,purity=0.8,name=TUMOR -otb1 >/dev/null 2>&1
+"$BIN" $TC --tumor-bulk depth=100,purity=1 -otb2 >/dev/null 2>&1
+python3 -I - <<'P' && ok "tumor bulk: own column after the normal bulk, type bulk_tumor, TG '.', INFO/TBAF = expected VAF (observed alt reads match), purity scales it, the cells and the normal bulk do not change" || bad "tumor bulk content"
+def load(f):
+    H, R = None, []
+    for l in open(f):
+        if l.startswith("#CHROM"):
+            H = l.rstrip("\n").split("\t")
+        elif l.startswith("#") or H is None or l.count("\t") < 9:
+            continue
+        else:
+            R.append(l.rstrip("\n").split("\t"))
+    return H, R
+H0, R0 = load("tb0/vcf"); H1, R1 = load("tb1/vcf"); H2, R2 = load("tb2/vcf")
+assert H1[-3:] == ["outgcell", "bulk", "TUMOR"] and H1[:-1] == H0 and H2[-2:] == ["outgcell", "tumor_bulk"], (H1[-3:], H2[-2:])
+t1 = open("tb1/samples.tsv").read().split("\n"); assert t1[-3:-1] == ["bulk\tbulk_normal", "TUMOR\tbulk_tumor"], t1[-3:]
+t2 = open("tb2/samples.tsv").read().split("\n"); assert t2[-2] == "tumor_bulk\tbulk_tumor"
+assert [r[1] for r in R0] == [r[1] for r in R1] == [r[1] for r in R2]
+fm = R1[0][8].split(":"); iRC, iTG = fm.index("RC"), fm.index("TG")
+nc = len([h for h in H1 if h.startswith("cell")])
+rc = lambda r, c: r[c].split(":")[iRC]
+assert all(rc(a, c) == rc(b, c) for a, b in zip(R0, R1) for c in range(9, 9 + nc + 2)), "cells or normal bulk changed"
+def tbaf(r):
+    return float([x for x in r[7].split(";") if x.startswith("TBAF=")][0][5:])
+obs = exp = 0.0
+for r in R1:
+    f = r[-1].split(":"); assert f[iTG] == ".", f[iTG]
+    c = [int(x) for x in f[iRC].split(",")]; d = sum(c)
+    obs += d - c["ACGT".index(r[3])]; exp += d * tbaf(r)
+assert exp > 500 and 0.95 < obs / exp < 1.05, (obs, exp)
+# somatic sites: the expected VAF is purity x (fraction of the alleles of the tumor cells that carry the mutation): 0.8 against 1
+n = 0
+for a, b in zip(R1, R2):
+    if "SOMATIC" in a[7]:
+        assert abs(tbaf(a) - 0.8 * tbaf(b)) < 2e-4, (tbaf(a), tbaf(b)); n += 1
+assert n > 100, n
+assert max(tbaf(b) for b in R2) > 0.45                     # a clonal heterozygous mutation of all the tumor cells: 1/2 at purity 1
+P
+"$BIN" $TC --tumor-bulk purity=0.5 -otb3 >TB3.txt 2>&1; [ $? -ne 0 ] && grep -aq "need --tumor-bulk-depth" TB3.txt && ok "--tumor-bulk-purity without --tumor-bulk-depth is refused" || bad "--tumor-bulk-purity alone"
+"$BIN" $TC --tumor-bulk depth=50,purity=1.2 -otb4 >TB4.txt 2>&1; [ $? -ne 0 ] && grep -aq "above 0 up to 1" TB4.txt && ok "--tumor-bulk-purity above 1 is refused" || bad "--tumor-bulk-purity range"
+"$BIN" $(echo $TC | sed 's/-E0.001/-E0/') --tumor-bulk depth=50 -otb5 >TB5.txt 2>&1; [ $? -ne 0 ] && grep -aq "needs a sequencing error" TB5.txt && ok "--tumor-bulk-depth without sequencing error is refused" || bad "--tumor-bulk -E0"
+"$BIN" $TC --bulk depth=30,name=X --tumor-bulk depth=50,name=X -otb6 >TB6.txt 2>&1; [ $? -ne 0 ] && grep -aq "has to be different" TB6.txt && ok "the two bulk samples need different names" || bad "bulk names"
+"$BIN" -n1 -s4 -l3000 -u1e-6 -e1000 -C10 -E0.001 --tumor-bulk depth=50 --bam -otb7 >TB7.txt 2>&1; [ $? -ne 0 ] && grep -aq "needs read counts" TB7.txt && ok "--tumor-bulk-depth is refused in the reads mode" || bad "--tumor-bulk with --bam"
+cd "$ROOT"
+
 [ $fail -eq 0 ] && echo "All tests passed" || echo "Some tests FAILED"
 exit $fail

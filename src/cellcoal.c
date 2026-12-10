@@ -530,7 +530,7 @@ static void FreeReplicate (int dataSetNum)
 	if (doGeneticSignatures == YES)
 		FreeTriNucleotides ();
 	/* the per-cell structures (allocated at every replicate, with or without NGS) */
-	for (i=0; i<numCells+2; i++)
+	for (i=0; i<numCells+3; i++)
 		{
 		free (cell[i].doublet);
 		free (cell[i].site);

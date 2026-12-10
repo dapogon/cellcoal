@@ -20,7 +20,7 @@ static const ExtraOpt extraOpts[] = { READ_OPTS(X_STRUCT) {NULL, NULL, 0, 0, NUL
 static void CfgError (const char *path, const char *msg, const char *what);
 #define X_NAMES(key, opt, flag, kind, var, def) {#key, flag},
 
-static char extraGiven[96];
+static char extraGiven[128];
 
 /* 1 if the long option of the table (--read-len, --dup-mean ...) was given on the command line or in the configuration file */
 int ExtraOptionGiven (const char *opt)

@@ -104,6 +104,45 @@ void CheckOptionCombinations (void)
 			exit (-1);
 			}
 		}
+	{
+	/* --tumor-bulk-depth: the tumor bulk sample of the VCF with read counts */
+	int tbGiven = ExtraOptionGiven ("--tumor-bulk-purity") || ExtraOptionGiven ("--tumor-bulk-name");
+	int tbCounts = (doNGS == YES && doBam == NO && doFastq == NO);
+
+	if (tbGiven && tumorBulkDepth <= 0.0)
+		{
+		fprintf (stderr, "\n!!! PARAMETER ERROR: --tumor-bulk-purity and --tumor-bulk-name need --tumor-bulk-depth (the depth of the tumor bulk sample)\n\n");
+		exit (-1);
+		}
+	if (tumorBulkDepth > 0.0)
+		{
+		if (!tbCounts)
+			{
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --tumor-bulk-depth needs read counts (-C), where it is a sample of the VCF\n\n");
+			exit (-1);
+			}
+		if (doPrintVCF == NO)
+			{
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --tumor-bulk-depth is a sample of the VCF: it cannot be combined with --output no-vcf\n\n");
+			exit (-1);
+			}
+		if (sequencingError <= 0.0)
+			{
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --tumor-bulk-depth needs a sequencing error (-E, for example 0.001): the reads of the tumor cells add alleles that the healthy genome does not have, and without error their likelihood is zero\n\n");
+			exit (-1);
+			}
+		if (tumorBulkPurity <= 0.0 || tumorBulkPurity > 1.0)
+			{
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --tumor-bulk-purity is the fraction of the DNA of the tumor bulk that comes from the tumor cells: above 0 up to 1\n\n");
+			exit (-1);
+			}
+		if (bulkDepth > 0.0 && strcmp (TBULK_NAME, BULK_NAME) == 0)
+			{
+			fprintf (stderr, "\n!!! PARAMETER ERROR: --tumor-bulk-name has to be different from --bulk-name (both are samples of the VCF)\n\n");
+			exit (-1);
+			}
+		}
+	}
 	if (bulkTumor > 0.0 && sequencingError <= 0.0)
 		{
 		fprintf (stderr, "\n!!! PARAMETER ERROR: --bulk-tumor needs a sequencing error (-E, for example 0.001): the reads of the tumor cells add alleles that a genotype of the healthy genome does not have, and without error their likelihood is zero\n\n");

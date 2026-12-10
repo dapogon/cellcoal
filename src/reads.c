@@ -33,7 +33,7 @@ void AllocateCellStructure(void)
 		siteGL = (double**) Checked (calloc(numSites, sizeof(double*)), "Could not allocate the siteGL structure\n");
 		}
 
-	cell = (CellStr*) calloc(numCells+2, sizeof(CellStr));	/* the last one is the bulk sample (--bulk-depth with read counts) when there is one */
+	cell = (CellStr*) calloc(numCells+3, sizeof(CellStr));	/* after the cells: the normal bulk (--bulk-depth) and the tumor bulk (--tumor-bulk-depth) samples with read counts, when there are */
 	if (!cell)
 		{
 		fprintf (stderr, "Could not allocate cell (%zu)\n", (numCells+1) * sizeof(CellStr));
@@ -57,7 +57,7 @@ void AllocateCellStructure(void)
 		if (b > numSites) b = numSites;
 		streamBlock = (int) b;
 		}
-	for (i=0; i<numCells+1+(BULK_COUNTS ? 1 : 0); i++)
+	for (i=0; i<numCells+1+(BULK_COUNTS ? 1 : 0)+(TBULK_COUNTS ? 1 : 0); i++)
 		{
 		cell[i].site  = (CellSiteStr*) calloc ((streamMode == YES) ? streamBlock : numSites, sizeof(CellSiteStr));
 		if (!cell[i].site)
@@ -94,11 +94,14 @@ static void TotalReadCountsAtSite (int j)
 	
 	numAltAlleles = 0;
 	{
-	/* the ALT column lists the alleles seen in any sample, the bulk normal sample (--bulk-depth) included */
-	int		bulkRC[4] = {0, 0, 0, 0};
+	/* the ALT column lists the alleles seen in any sample, the bulk samples (--bulk-depth, --tumor-bulk-depth) included */
+	int		bulkRC[4] = {0, 0, 0, 0}, bb;
 
 	if (BULK_COUNTS)
 		memcpy (bulkRC, CS(BULKI,j).readCount, sizeof(bulkRC));
+	if (TBULK_COUNTS)
+		for (bb=0; bb<4; bb++)
+			bulkRC[bb] += CS(TBULKI,j).readCount[bb];
 	if (countReadsA + bulkRC[A] > 0 && allSites[j].referenceAllele != A)
 		allSites[j].alternateAlleles[numAltAlleles++] = A;
 	if (countReadsC + bulkRC[C] > 0 && allSites[j].referenceAllele != C)
@@ -127,7 +130,7 @@ static void TotalReadCountsAtSite (int j)
 	}
 
 static void DoubletAtSite (int c1, int c2, int j, const double *gl1, double *probs, double **ngsEij, double **ampEijmat, double **ampEijpat, long int *seed);
-static void BulkAtSite (int jj, double **ngsEij, long int *seed);
+static void BulkAtSite (int slot, double depth, double tumor, int jj, double **ngsEij, long int *seed);
 static void TotalReadCountsAtSite (int j);
 int MLCountsAtSite (int j);
 
@@ -318,7 +321,9 @@ void SimulateSiteReads (int jj, uint64_t streamBase, double **ngsEij, ReadScratc
 			if (cell[ii].hasDoublet == YES)
 				DoubletAtSite (ii, doubletDonor[ii], jj, sbuf + GL_NUM*(size_t)ii, probsT, ngsEij, ampMat, ampPat, &dummySeed);
 	if (BULK_COUNTS)
-		BulkAtSite (jj, ngsEij, &dummySeed);	/* after everything else, so that the data of the cells do not change */
+		BulkAtSite (BULKI, bulkDepth, bulkTumor, jj, ngsEij, &dummySeed);	/* after everything else, so that the data of the cells do not change */
+	if (TBULK_COUNTS)
+		BulkAtSite (TBULKI, tumorBulkDepth, tumorBulkPurity, jj, ngsEij, &dummySeed);
 	streamActive = 0;
 
 	TruthAtSite (jj);
@@ -1035,10 +1040,11 @@ void BulkSiteGL (CellSiteStr *c, double *glOut)
    sample in equal parts; the DNA of each is that of its copies, so deletions and gains change the local proportion). Every read comes from a template chosen
    by its share of the DNA, with the sequencing error of the cells and nothing else: no amplification, no dropout, no doublets, no artifacts. The depth is Poisson
    with mean --bulk-depth (all the haplotypes together). The true genotype (TG) is the germline one. */
-static void BulkAtSite (int jj, double **ngsEij, long int *seed)
+static void BulkAtSite (int slot, double depth, double tumor, int jj, double **ngsEij, long int *seed)
 	{
-	CellSiteStr	*b = &CS(BULKI, jj);
-	double		mass[4] = {0.0, 0.0, 0.0, 0.0}, tot = 0.0, q[4], rem, pr;
+	CellSiteStr	*b = &CS(slot, jj);
+	int			nTumorCells = numCells - healthyCells;		/* the healthy cells of --healthy are not tumor cells */
+	double		mass[4] = {0.0, 0.0, 0.0, 0.0}, tot = 0.0, q[4], rem, pr, altFrac;
 	int			ii, h, e, a, r, n, left, cnt, ne;
 	Geno		ex[MAX_COPIES];
 	signed char	ta;
@@ -1050,29 +1056,35 @@ static void BulkAtSite (int jj, double **ngsEij, long int *seed)
 	b->thereIsMaternalAllele = b->thereIsPaternalAllele = YES;
 	b->maternalSiteAmplificationError = b->paternalSiteAmplificationError = 0.0;
 	if (b->trueMaternalAllele >= A && b->trueMaternalAllele <= T)
-		mass[(int) b->trueMaternalAllele] += 1.0 - bulkTumor;
+		mass[(int) b->trueMaternalAllele] += 1.0 - tumor;
 	if (b->truePaternalAllele >= A && b->truePaternalAllele <= T)
-		mass[(int) b->truePaternalAllele] += 1.0 - bulkTumor;
-	if (bulkTumor > 0.0)
-		for (ii=0; ii<numCells; ii++)
+		mass[(int) b->truePaternalAllele] += 1.0 - tumor;
+	if (tumor > 0.0)
+		for (ii=0; ii<nTumorCells; ii++)
 			for (h=0; h<2; h++)
 				{
 				ta = (h == MATERNAL) ? CS(ii,jj).trueMaternalAllele : CS(ii,jj).truePaternalAllele;
 				if (ta == DELETION)
 					continue;
 				if (ta >= A && ta <= T)
-					mass[(int) ta] += bulkTumor / numCells;
+					mass[(int) ta] += tumor / nTumorCells;
 				if (copyGainOn == YES)
 					{
 					ne = ExtraCopies (ii, h, jj, ex);
 					for (e=0; e<ne; e++)
 						if (ex[e] >= A && ex[e] <= T)
-							mass[(int) ex[e]] += bulkTumor / numCells;
+							mass[(int) ex[e]] += tumor / nTumorCells;
 					}
 				}
 	for (a=0; a<4; a++)
 		tot += mass[a];
-	n = (tot > 0.0) ? RandomPoisson (bulkDepth, seed) : 0;
+	altFrac = 0.0;
+	if (tot > 0.0)
+		for (a=A; a<=T; a++)
+			if (a != allSites[jj].referenceAllele)
+				altFrac += mass[a] / tot;
+	BULK_ALTFRAC (*b) = altFrac;		/* the expected VAF of the mixture (INFO/TBAF of the tumor bulk) */
+	n = (tot > 0.0) ? RandomPoisson (depth, seed) : 0;
 	for (r=0; r<4; r++)
 		{
 		q[r] = 0.0;

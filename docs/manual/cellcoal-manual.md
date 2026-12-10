@@ -251,6 +251,7 @@ CellCoal produces data in one of three ways, and each option belongs to one or m
 | `--bam`, `--fastq`, `--read-len`, `--insert-mean`, `--insert-sd`, `--dup-mean`, `--qual-sd`, `--qual-slope`, `--strand-bias`, `--seq-context`, `--damage`, `--indel-rate`, `--indel-ins`, `--indel-len`, `--indel-max`, `--homopolymer-error` | no | no | yes |
 | `--bulk-depth` (the normal bulk: a column of the VCF with read counts, `normal.bam` with reads) | no | yes | yes |
 | `--bulk-tumor`, `--bulk-name` | no | yes | no |
+| `--tumor-bulk-depth`, `--tumor-bulk-purity`, `--tumor-bulk-name` | no | yes | no |
 | `--healthy-cells`, `--healthy-early` | yes | yes | yes |
 | `--blocks`, `--fasta`, `--region`, `--germline-vcf`, `--germline-pop`, `--region-rates` | no | yes | yes |
 
@@ -715,6 +716,16 @@ Checks (20 cells, 100 kb, `-u1e-6 -e10000 -c1e-3 -C10 -D0.2 -E0.001`, bulk depth
 | 0.1 | 30.05 | 116 of 116 | 0.514 | 5,613 | 5,511 | 304 |
 
 The expected alternate reads of a site are depth times ((1 - p) E + p (1 - E/3)), where p is F times the fraction of the alleles of the cells that carry the alternate allele (the true genotypes of the cells), and the alternate reads are those that are not the reference.
+
+**A tumor bulk sample (`--tumor-bulk`).** The normal bulk above is the *healthy* sample (the germline, with at most a small contamination). A tumor bulk is the other sample that real projects have: the DNA of many tumor cells mixed with some healthy tissue, sequenced deep. It is separate from the normal bulk and has its own options; both can be in the same VCF (the normal first, then the tumor). With read counts, `--tumor-bulk-depth D` adds **one more sample to the VCF**, after the normal bulk if there is one: the reads of a mixture in which a fraction `purity` of the DNA comes from the tumor cells (all of them in equal parts, with their copy numbers, as in `--bulk-tumor`; the cells of `--healthy` are not tumor cells) and the rest from the healthy genome (the germline, with the SNPs of `-c`). The depth is Poisson with mean D, only the sequencing error `-E` is applied (no amplification, no dropout, no doublets), and the fields are those of the cells (GT, DP, RC, G10, PL...). A mixture has no genotype, so its TG is `.`, and the truth is the expected VAF of the site, **`INFO/TBAF`**: the fraction of the DNA of the tumor bulk with a non-reference allele (a clonal heterozygous mutation of all the tumor cells has 0.5 x purity, one in a fraction f of the cells 0.5 x purity x f). `samples.tsv` gives it the type `bulk_tumor`.
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--tumor-bulk-depth D` | mean depth of the tumor bulk sample (a column of the VCF; read counts only) | 0 (none) |
+| `--tumor-bulk-purity P` | fraction of the DNA that comes from the tumor cells, above 0 up to 1 (1: no healthy DNA); needs `--tumor-bulk-depth` | 0.8 |
+| `--tumor-bulk-name NAME` | name of the sample in the VCF; it has to differ from `--bulk-name` | tumor_bulk |
+
+It needs `-E` greater than 0 and a VCF (not `--output no-vcf`); in the reads mode it is not available. The cells and the normal bulk are the same with and without it, because its reads are simulated after theirs. Example, a normal and a tumor bulk of a 20-cell tumor at 30x and 100x with 80% purity: `cellcoal -s20 -l100000 -e10000 -u1e-6 -c5e-4 -C10 -E0.001 --bulk depth=30,name=NORMAL --tumor-bulk depth=100,purity=0.8,name=TUMOR`. In a check (20 cells, 100 kb, `-C10 -E0.001 -D0.1`, 81,065 sites, one simulation) the alternate reads of the tumor bulk were 1.009 times those expected from `TBAF` and the depth of the sites, and for the somatic sites `TBAF` at purity 0.8 was exactly 0.8 times that at purity 1.
 
 ### 5.4.5 Sequencing error
 
@@ -1291,6 +1302,10 @@ With read counts, the normal bulk sample (the healthy genome, optionally mixed w
 
 N of the `-s` cells are healthy cells, each a long lineage that leaves the trunk (germline root to tumor founder) in the oldest fraction F of it (default 0.1); they are typed `healthy` in `samples.tsv` (section 5.4.4). Group `--healthy cells,early`, for example `--healthy cells=10,early=0.1`.
 
+**--tumor-bulk-depth D, --tumor-bulk-purity P, --tumor-bulk-name NAME: tumor bulk sample**
+
+A tumor bulk sample as one more sample of the VCF with read counts: a mixture of the DNA of the tumor cells (purity P, default 0.8) and of the healthy genome at depth D; TG is `.` and `INFO/TBAF` is the expected VAF; type `bulk_tumor` in `samples.tsv` (section 5.4.4). Separate from the normal bulk (`--bulk-depth`). Group `--tumor-bulk depth,purity,name`, for example `--tumor-bulk depth=100,purity=0.8`.
+
 **--gain-sd S, --gain-shared-sd S2, --gain-len L: amplification gain along the genome**
 
 Log-standard deviation of the lognormal gain of every haplotype and cell (independent for the two haplotypes: it unbalances the alleles), log-standard deviation of the gain shared by the two haplotypes of a cell (it changes the depth only) and mean segment length of both (section 5.4.3); `--gain-len` and at least one of the two gains are needed; read counts only. Group `--amplification gain-sd,gain-shared-sd,gain-len`.
@@ -1599,7 +1614,7 @@ The keys are the option letters (`"s": 20`, `"A": [0.05, 0.01, 0]`, `"1": true`)
 
 `--help` lists every option by sections and, at the end, the key of the configuration file of each one (e.g. `amplification_error` for `-A`). Examples for the three modes: `examples/config.genotypes.yaml`, `examples/config.readcounts.yaml` and `examples/config.reads.yaml`.
 
-Related options can also be given as one grouped option, `--GROUP key=value,key,...`, where `:` separates several numbers. The groups are `--tree`, `--mutation`, `--substitution`, `--ado`, `--errors`, `--amplification`, `--depth`, `--cell-corr`, `--call-filter`, `--artifacts`, `--bulk`, `--reads`, `--chromosome` and `--output`. For example, `--ado cells=0.1:0.001,sites=0.2:0.01 --depth mean=20,cells=0.3 --output snv-genotypes,vcf-gz` is the same as `-P0.1 0.001 -Q0.2 0.01 -C20 -J0.3 -1 -z`. The single-letter options keep working and give identical results; `--help` lists every group, its keys, and the single-letter equivalent of each key. The group names can be used as keys in configuration files.
+Related options can also be given as one grouped option, `--GROUP key=value,key,...`, where `:` separates several numbers. The groups are `--tree`, `--mutation`, `--substitution`, `--ado`, `--errors`, `--amplification`, `--depth`, `--cell-corr`, `--call-filter`, `--artifacts`, `--bulk`, `--tumor-bulk`, `--reads`, `--chromosome` and `--output`. For example, `--ado cells=0.1:0.001,sites=0.2:0.01 --depth mean=20,cells=0.3 --output snv-genotypes,vcf-gz` is the same as `-P0.1 0.001 -Q0.2 0.01 -C20 -J0.3 -1 -z`. The single-letter options keep working and give identical results; `--help` lists every group, its keys, and the single-letter equivalent of each key. The group names can be used as keys in configuration files.
 
 Errors in the file are reported with the line and column and the text of the line, and a misspelled key suggests the closest option name:
 

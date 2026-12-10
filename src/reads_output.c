@@ -475,14 +475,19 @@ static void VCFCellFields (FILE *fp, CellSiteStr *cs, const double *glp, Doublet
 	Geno	exM[MAX_COPIES], exP[MAX_COPIES];
 	int		nM = 0, nP = 0, e;
 
-	if (copyGainOn == YES && cellIdx >= 0)	/* cellIdx < 0: the bulk normal sample, which has no copy-number events */
+	if (copyGainOn == YES && cellIdx >= 0)	/* cellIdx < 0: a bulk sample (-1 normal, -2 tumor), which has no copy-number events of its own */
 		{
 		if (cs->trueMaternalAllele != DELETION)
 			nM = ExtraCopies (cellIdx, MATERNAL, siteIdx, exM);
 		if (cs->truePaternalAllele != DELETION)
 			nP = ExtraCopies (cellIdx, PATERNAL, siteIdx, exP);
 		}
-	if (VCFHAS(VCF_TG))
+	if (VCFHAS(VCF_TG) && cellIdx == -2)		/* the tumor bulk is a mixture: it has no genotype */
+		{
+		VCF_SEP ();
+		*p++ = '.';
+		}
+	else if (VCFHAS(VCF_TG))
 		{
 		VCF_SEP ();
 		*p++ = WhichNuc (cs->trueMaternalAllele);
@@ -499,7 +504,10 @@ static void VCFCellFields (FILE *fp, CellSiteStr *cs, const double *glp, Doublet
 	if (CN_EVENTS && VCFHAS(VCF_CN))		/* CN: number of copies of the maternal and the paternal haplotype */
 		{
 		VCF_SEP ();
-		p += sprintf (p, "%d|%d", (cs->trueMaternalAllele != DELETION) + nM, (cs->truePaternalAllele != DELETION) + nP);
+		if (cellIdx == -2)
+			*p++ = '.';
+		else
+			p += sprintf (p, "%d|%d", (cs->trueMaternalAllele != DELETION) + nM, (cs->truePaternalAllele != DELETION) + nP);
 		}
 	}
 
@@ -585,6 +593,8 @@ static void VCFSiteLine (FILE *fp, int j)
 	fprintf (fp, ((germFlag != NULL && germFlag[j]) || allSites[j].isSNP == YES) ? ";GERMLINE" : ";SOMATIC");
 	if (artifactRate > 0.0 && allSites[j].hasArtifact == YES)
 		fprintf (fp, ";ARTIFACT");
+	if (TBULK_COUNTS)	/* --tumor-bulk-depth: the expected fraction of the DNA of the tumor bulk with a non-reference allele */
+		fprintf (fp, ";TBAF=%.4f", BULK_ALTFRAC (CS(TBULKI,j)));
 	
 	/* VFC: FORMAT */
 	VCFFormatColumn (fp);
@@ -610,6 +620,13 @@ static void VCFSiteLine (FILE *fp, int j)
 
 		BulkSiteGL (&CS(BULKI,j), glbuf);
 		VCFCellFields (fp, &CS(BULKI,j), glbuf, NULL, NO, &allSites[j], referenceAllele, npairs, pa1, pa2, -1, j);
+		}
+	if (TBULK_COUNTS)	/* --tumor-bulk-depth: the tumor bulk sample, after the normal one */
+		{
+		double glbuf[GL_NUM];
+
+		BulkSiteGL (&CS(TBULKI,j), glbuf);
+		VCFCellFields (fp, &CS(TBULKI,j), glbuf, NULL, NO, &allSites[j], referenceAllele, npairs, pa1, pa2, -2, j);
 		}
 	}
 	}
@@ -638,6 +655,8 @@ static void PrintVCFHeader (FILE *fp)
 		fprintf (fp,"\n##INFO=<ID=GERMLINE,Number=0,Type=Flag,Description=\"Germline SNV of --germline-vcf or --germline-pop\">");
 	else if (SNPrate > 0.0)
 		fprintf (fp,"\n##INFO=<ID=GERMLINE,Number=0,Type=Flag,Description=\"Germline SNP of the healthy genome (-c): heterozygous in every cell before dropout\">");
+	if (TBULK_COUNTS)
+		fprintf (fp,"\n##INFO=<ID=TBAF,Number=1,Type=Float,Description=\"True fraction of the DNA of the tumor bulk sample (--tumor-bulk-depth) with a non-reference allele: the expected VAF of that sample\">");
 	if (artifactRate > 0.0)
 		fprintf (fp,"\n##INFO=<ID=ARTIFACT,Number=0,Type=Flag,Description=\"Some cell has an early amplification artifact on one haplotype at this site (--artifact-rate; the cells are in artifacts.tsv)\">");
 	fprintf (fp,"\n##FILTER=<ID=s50,Description=\"Less than half of samples have data\">");
@@ -677,6 +696,11 @@ static void PrintVCFHeader (FILE *fp)
 		fprintf (fp,"\n##SAMPLE=<ID=%s,Description=\"Normal bulk sample: germline genotype of the healthy genome%s, depth %g, sequencing error only (no amplification, no dropout); TG is the germline genotype\">", BULK_NAME, (SNPrate > 0.0) ? " (with the SNPs of -c)" : "", bulkDepth);
 	if (BULK_COUNTS && bulkTumor > 0.0)
 		fprintf (fp,"\n##SAMPLE=<ID=%s,TumorFraction=%g>", BULK_NAME, bulkTumor);
+	if (TBULK_COUNTS)
+		{
+		fprintf (fp,"\n##SAMPLE=<ID=%s,Description=\"Tumor bulk sample: a mixture of the DNA of the tumor cells (purity %g) and of the healthy genome, depth %g, sequencing error only (no amplification, no dropout); TG is . (a mixture has no genotype); INFO/TBAF is the expected fraction of its DNA with a non-reference allele\">", TBULK_NAME, tumorBulkPurity, tumorBulkDepth);
+		fprintf (fp,"\n##SAMPLE=<ID=%s,Purity=%g>", TBULK_NAME, tumorBulkPurity);
+		}
 	fprintf (fp,"\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT");
 	
 	if (doUserTree == NO)
@@ -693,6 +717,8 @@ static void PrintVCFHeader (FILE *fp)
 		}
 	if (BULK_COUNTS)
 		fprintf (fp,"\t%s", BULK_NAME);
+	if (TBULK_COUNTS)
+		fprintf (fp,"\t%s", TBULK_NAME);
 	}
 
 /* Builds the lines of the given sites in memory (in parallel when there are several threads) and writes them to out in order */
@@ -1131,6 +1157,8 @@ void WriteSamples (int replicate)
 		fprintf (fp, "%s\thealthy\n", outCellName);
 	if (BULK_COUNTS)
 		fprintf (fp, "%s\tbulk_normal\n", BULK_NAME);
+	if (TBULK_COUNTS)
+		fprintf (fp, "%s\tbulk_tumor\n", TBULK_NAME);
 	fclose (fp);
 	}
 

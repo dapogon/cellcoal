@@ -492,11 +492,18 @@ void				RegionRatesInfo (FILE *fp);
 extern char				*contigName;
 extern int				healthyCells, healthyCrypts;
 extern double			healthyEarly, healthyDepth;
-extern double			bulkTumor;
+extern double			bulkTumor, tumorBulkDepth, tumorBulkPurity;
+extern char				*tumorBulkName;
 extern char				*bulkName;
 /* --bulk-depth with read counts: one more sample in the VCF (the healthy genome, optionally with tumor cells), stored as cell number numCells+1 */
 #define BULK_COUNTS	(bulkDepth > 0.0 && doNGS == YES && doBam == NO && doFastq == NO)
 #define BULKI		(numCells + 1)
+/* --tumor-bulk-depth with read counts: one more sample in the VCF, a mixture of the tumor cells (purity tumorBulkPurity) and the healthy genome;
+   its expected fraction of non-reference DNA (INFO/TBAF) is kept in paternalSiteAmplificationError, which a bulk sample does not use */
+#define TBULK_COUNTS	(tumorBulkDepth > 0.0 && doNGS == YES && doBam == NO && doFastq == NO)
+#define TBULKI		(numCells + 1 + (BULK_COUNTS ? 1 : 0))
+#define TBULK_NAME	((tumorBulkName != NULL && tumorBulkName[0] != '\0') ? tumorBulkName : "tumor_bulk")
+#define BULK_ALTFRAC(c)	((c).paternalSiteAmplificationError)
 #define BULK_NAME	((bulkName != NULL && bulkName[0] != '\0') ? bulkName : "bulk")
 extern int					gainOn;
 void		BuildGain (long int *seed);

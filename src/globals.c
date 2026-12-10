@@ -99,6 +99,8 @@ double				insertMean = 400.0, insertSd = 60.0, bulkDepth = 0.0, dupMean = 0.3, q
 char				*contigName = "chr1";
 int					healthyCells = 0, healthyCrypts = 0;	/* --healthy: healthy cells among the -s cells, in this many crypts */
 double				healthyEarly = 0.1, healthyDepth = 0.1;	/* --healthy-early, --healthy-depth */
+double				tumorBulkDepth = 0.0, tumorBulkPurity = 0.8;	/* --tumor-bulk-depth, --tumor-bulk-purity */
+char				*tumorBulkName = "";	/* --tumor-bulk-name (empty: tumor_bulk) */
 double				bulkTumor = 0.0;		/* --bulk-tumor: fraction of tumor cells in the normal bulk sample of the VCF */
 char				*bulkName = "";		/* --bulk-name: name of that sample (empty: bulk) */
 double				gainSd = 0.0;	/* --gain-sd: standard deviation of the log amplification gain of a haplotype (0 = off) */
