@@ -1969,7 +1969,7 @@ cd "$ROOT"
 
 echo "2g69. --wga mda|pta: hidden shortcut with theoretical starting values; explicit options are kept"
 cd "$TMP" && mkdir -p wga && cd wga
-"$BIN" -n1 -s4 -l20000 -e1000 -u1e-7 -C10 -#1 --wga mda -ow1 >W1.txt 2>&1 && grep -q "gain-sd 0.8" W1.txt && grep -q -- "-D0.2" W1.txt && ok "--wga mda sets the starting options" || bad "--wga mda"
+"$BIN" -n1 -s4 -l20000 -e1000 -u1e-7 -C10 -#1 --wga mda -ow1 >W1.txt 2>&1 && grep -q "gain-sd 0.8" W1.txt && grep -q "gain-shared-sd 1.0" W1.txt && grep -q -- "-D0.2" W1.txt && ok "--wga mda sets the starting options" || bad "--wga mda"
 "$BIN" -n1 -s4 -l20000 -e1000 -u1e-7 -C10 -#1 --wga pta -D0.4 --gain-sd 0.1 -ow2 >W2.txt 2>&1 && ! grep -q -- "-D0.02" W2.txt && ! grep -q "gain-sd 0.37" W2.txt && grep -q "gain-len 200000" W2.txt && grep -q "gain-shared-sd 0.31" W2.txt && ok "options given by the user are not replaced" || bad "--wga with explicit options"
 printf 'replicates: 1\ncells: 4\nsites: 20000\npopulation_size: 1000\nmutation_rate: 1e-7\ncoverage: 10\nwga: mda\nseed: 1\n' > w.yaml
 "$BIN" --config w.yaml -ow3 >W3.txt 2>&1 && grep -q "^--wga mda" W3.txt && ok "wga: key in a configuration file" || bad "wga key"

@@ -647,9 +647,10 @@ static const char *LongValueOption (int flag)
 	return NULL;
 	}
 
-/* --wga mda|pta: a hidden shortcut for the options that describe an amplification method. The values are THEORETICAL starting points
-   (qualitative: MDA amplifies unevenly, PTA more evenly), not measured ones, and they are printed to the screen. An option given by
-   the user (by its letter or its name) is never replaced; "--wga none" does nothing. */
+/* --wga mda|pta: a hidden shortcut for the options that describe an amplification method, printed to the screen. The gains (--gain-sd,
+   --gain-shared-sd, --gain-len) and the dropout (-D) are fitted to the depth and the allele counts of single cells of NA12878 (data/wga);
+   the other values (-J, --ado-block, -A, the PTA signature) are theoretical starting points. An option given by the user (by its letter or
+   its name) is never replaced; "--wga none" does nothing. */
 static int WgaOptionGiven (char **a, int n, const char *prefix)
 	{
 	int i;
@@ -665,7 +666,7 @@ static int ExpandWga (char **a, int n)
 	/* option, is it a prefix of the several-letter family (ADO: -D -P -Q), values */
 	static const struct { const char *method; const char *tokens; } preset[] =
 		{
-		{"mda", "-J2|--gain-sd|0.8|--gain-len|100000|--ado-block|20000|-D0.2|-A0.05|0.01|0"},
+		{"mda", "-J2|--gain-sd|0.8|--gain-shared-sd|1.0|--gain-len|100000|--ado-block|20000|-D0.2|-A0.05|0.01|0"},
 		{"pta", "-J5|--gain-sd|0.37|--gain-shared-sd|0.31|--gain-len|200000|--ado-block|5000|-D0.02|-A0.01|0.002|0|--amp-signature|pta"},
 		{NULL, NULL}
 		};

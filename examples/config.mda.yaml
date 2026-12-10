@@ -9,7 +9,8 @@ population_size: 10000
 mutation_rate: 1e-7
 coverage: 30
 coverage_dispersion_cells: 2        # cells sequenced at different depths (gamma shape: the smaller, the more variation)
-gain_sd: 0.8                       # strong variation of the depth along the genome ...
+gain_sd: 0.8                       # gain of every haplotype: allelic imbalance (fitted to 10 real NA12878 SCMDA cells, data/wga/mda_uniformity.md) ...
+gain_shared_sd: 1.0                # ... and gain shared by both haplotypes: the very uneven depth of MDA (Gini 0.5 of windows of 100 kb)
 gain_len: 100000                   # ... in segments of 100 kb (autocorrelated coverage and allelic imbalance)
 ado: 0.2                           # allelic dropout of 20% of the alleles (also wherever the gain is low)
 amplification_error: [0.05, 0.01, 0]
