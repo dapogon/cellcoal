@@ -739,7 +739,7 @@ assert pos and all(1001<=p<=11000 and not (4001<=p<=5000) for p in pos)
 assert all(l.split("\t")[0]=="chrT" for l in open("ch/chrom.vcf") if not l.startswith("#"))
 P
   nb=$(ls ch/chrom_coverage_bed/*.bed 2>/dev/null | wc -l)
-  [ "$nb" = "15" ] && awk -F'\t' '$1!="chrT"||$3<=$2||NF!=5{exit 1}' ch/chrom_coverage_bed/cell0001.bed && ok "one BED per cell with the coverage of the sites not in the VCF" || bad "per-cell BED files ($nb)"
+  [ "$nb" = "15" ] && awk -F'\t' '$1!="chrT"||$3<=$2||NF!=5{exit 1}' ch/chrom_coverage_bed/tumor0001.bed && ok "one BED per cell with the coverage of the sites not in the VCF" || bad "per-cell BED files ($nb)"
 else bad "chrom.py did not write its outputs (FASTA)"; fi
 cd "$ROOT"
 else echo "  skip (python3 not installed)"; fi
@@ -902,7 +902,7 @@ import bamcheck as b
 name, ref = b.read_fasta("A/reads_1/ref.fa")
 assert len(ref) == 60000
 assert open("A/reads_1/ref.fa.fai").read().split() == ["chr1", "60000", "6", "60", "61"]
-_, refs, recs = b.parse_bam("A/reads_1/cell0001.bam")
+_, refs, recs = b.parse_bam("A/reads_1/tumor0001.bam")
 assert refs[0][1] == 60000 and all(recs[i]["pos"] <= recs[i+1]["pos"] for i in range(len(recs)-1))
 dup = sum(1 for r in recs if r["flag"] & 1024) / len(recs)
 assert 0.18 < dup < 0.28, dup
@@ -913,7 +913,7 @@ mm = sum(1 for r in nrm for i, c in enumerate(r["bases"]) if ref[r["pos"]+i] != 
 assert 0.0006 < mm < 0.0015, mm
 mmc = sum(1 for r in recs for i, c in enumerate(r["bases"]) if ref[r["pos"]+i] != c) / sum(len(r["bases"]) for r in recs)
 assert 0.005 < mmc < 0.02, mmc
-n = sum(1 for _ in gzip.open("A/reads_1/cell0001.R1.fastq.gz", "rt")) // 4
+n = sum(1 for _ in gzip.open("A/reads_1/tumor0001.R1.fastq.gz", "rt")) // 4
 assert n == len(recs) // 2, (n, len(recs))
 P
 "$BIN" -n1 -s5 -l1000 -u1e-6 -e1000 -b1 --bam -oB >B.txt 2>&1; grep -aq "need the mean coverage" B.txt && ok "--bam needs -C" || bad "--bam without -C"
@@ -1012,7 +1012,7 @@ def rates(d):
     name, ref = b.read_fasta(d + "/reads_1/ref.fa")
     out = []
     for i in range(1, 9):
-        _, _, recs = b.parse_bam("%s/reads_1/cell%04d.bam" % (d, i))
+        _, _, recs = b.parse_bam("%s/reads_1/tumor%04d.bam" % (d, i))
         mm = sum(1 for r in recs if not r["flag"] & 1024 for k, c in enumerate(r["bases"]) if ref[r["pos"]+k] != c)
         n = sum(len(r["bases"]) for r in recs if not r["flag"] & 1024)
         out.append(mm / n)
@@ -1051,7 +1051,7 @@ assert ref[5000:25000].replace("N", "") == seq[5000:25000].replace("N", "") and 
 assert ref[7000:7400] == "N" * 400 and ref[:100] == "N" * 100
 n = 0
 for c in range(1, 6):
-    text, refs, recs = b.parse_bam("%s/cell%04d.bam" % (d, c))
+    text, refs, recs = b.parse_bam("%s/tumor%04d.bam" % (d, c))
     assert refs[0] == ("chrR", 30000), refs
     pos = [r["pos"] for r in recs]
     assert pos == sorted(pos) and min(pos) >= 5000 and len(recs) > 800
@@ -1064,7 +1064,7 @@ p = [int(x[1]) for x in v]
 assert p == sorted(p) and min(p) > 5000 and max(p) > 15000 and max(p) <= 25000
 assert all(x[3] == seq[int(x[1]) - 1] for x in v)
 assert sum("GERMLINE" in x[7] for x in v) > 20
-assert os.path.exists(d + "/cell0001.R1.fastq.gz") and os.path.exists(d + "/cell0001.bam.bai")
+assert os.path.exists(d + "/tumor0001.R1.fastq.gz") and os.path.exists(d + "/tumor0001.bam.bai")
 P
 cd "$ROOT"
 
@@ -1078,7 +1078,7 @@ import os, sys, collections
 sys.path.insert(0, os.environ["ROOT"] + "/tools")
 import bamcheck as b
 _, ref = b.read_fasta("Q/reads_1/ref.fa")
-_, _, recs = b.parse_bam("Q/reads_1/cell0001.bam")
+_, _, recs = b.parse_bam("Q/reads_1/tumor0001.bam")
 n = collections.Counter(); m = collections.Counter(); cyc = collections.Counter(); cm = collections.Counter()
 for r in recs:
     rev = bool(r["flag"] & 16)
@@ -1095,10 +1095,10 @@ for q in n:
         assert 0.6 * exp < m[q] / n[q] < 1.6 * exp, (q, m[q] / n[q], exp)
 assert cm[2] / cyc[2] > 1.5 * cm[0] / cyc[0], "the error does not rise along the read"
 assert len({x for r in recs[:50] for x in r["qual"]}) > 5
-assert os.path.getsize("Q/reads_1/cell0001.R1.fastq.gz") > 1000
+assert os.path.getsize("Q/reads_1/tumor0001.R1.fastq.gz") > 1000
 def one_strand(d):
     _, ref = b.read_fasta(d + "/reads_1/ref.fa")
-    _, _, recs = b.parse_bam(d + "/reads_1/cell0001.bam")
+    _, _, recs = b.parse_bam(d + "/reads_1/tumor0001.bam")
     st = collections.defaultdict(lambda: [0, 0])
     for r in recs:
         for i, c in enumerate(r["bases"]):
@@ -1166,9 +1166,9 @@ if command -v python3 >/dev/null; then
   A="-n1 -s4 -#5 -l50000 -u1e-8 -e1000 -C20 -E0 --bam --fastq --mappability map.bed"
   "$BIN" $A -oMP0 >/dev/null 2>&1
   "$BIN" $A --map-drop 1 -oMP1 >/dev/null 2>&1
-  python3 mapq.py MP0/reads_1/cell0001.bam mapq && ok "--mappability: MAPQ 0 where the score is 0.25, 30 at 0.75 and 60 elsewhere" || bad "mappability MAPQ"
-  python3 mapq.py MP1/reads_1/cell0001.bam drop && ok "--map-drop 1: the ambiguous reads (MAPQ 0) are left out of the BAM" || bad "map-drop"
-  [ "$(zcat MP0/reads_1/cell0001.R1.fastq.gz | md5sum)" = "$(zcat MP1/reads_1/cell0001.R1.fastq.gz | md5sum)" ] && ok "--map-drop does not change the FASTQ files (reads before the alignment)" || bad "map-drop changes the FASTQ"
+  python3 mapq.py MP0/reads_1/tumor0001.bam mapq && ok "--mappability: MAPQ 0 where the score is 0.25, 30 at 0.75 and 60 elsewhere" || bad "mappability MAPQ"
+  python3 mapq.py MP1/reads_1/tumor0001.bam drop && ok "--map-drop 1: the ambiguous reads (MAPQ 0) are left out of the BAM" || bad "map-drop"
+  [ "$(zcat MP0/reads_1/tumor0001.R1.fastq.gz | md5sum)" = "$(zcat MP1/reads_1/tumor0001.R1.fastq.gz | md5sum)" ] && ok "--map-drop does not change the FASTQ files (reads before the alignment)" || bad "map-drop changes the FASTQ"
 else echo "  skip (python3 not installed)"; fi
 "$BIN" -n1 -s3 -l1000 -u1e-7 -e1000 -C5 --bam --map-drop 0.5 -oME >/dev/null 2>&1 && bad "--map-drop without --mappability accepted" || ok "--map-drop needs --mappability"
 printf "1\t10\t20\t1.5\n" > badmap.bed
@@ -1206,8 +1206,8 @@ if command -v python3 >/dev/null; then
   A="-n1 -s4 -#5 -l50000 --fasta t.fa --region chrT:1-50000 -u1e-8 -e1000 -C30 -E0 --bam --targets targets.bed"
   "$BIN" $A -oTG0 >/dev/null 2>&1
   "$BIN" $A --off-target 0 -oTG1 >/dev/null 2>&1
-  python3 tgchk.py TG0/reads_1/cell0001.bam default && ok "--targets: the depth off target is 5% of the depth on target (default --off-target); other chromosomes of the BED are ignored" || bad "targets default off-target"
-  python3 tgchk.py TG1/reads_1/cell0001.bam zero && ok "--off-target 0: no reads away from the targets" || bad "targets off-target 0"
+  python3 tgchk.py TG0/reads_1/tumor0001.bam default && ok "--targets: the depth off target is 5% of the depth on target (default --off-target); other chromosomes of the BED are ignored" || bad "targets default off-target"
+  python3 tgchk.py TG1/reads_1/tumor0001.bam zero && ok "--off-target 0: no reads away from the targets" || bad "targets off-target 0"
 else echo "  skip (python3 not installed)"; fi
 "$BIN" -n1 -s3 -l1000 -u1e-7 -e1000 -C5 --bam --targets targets.bed -oTE >/dev/null 2>&1 && bad "--targets without --fasta accepted" || ok "--targets needs a real chromosome (--fasta)"
 "$BIN" -n1 -s3 -l1000 -u1e-7 -e1000 -C5 --bam --off-target 0.1 -oTE >/dev/null 2>&1 && bad "--off-target without --targets accepted" || ok "--off-target needs --targets"
@@ -1433,9 +1433,9 @@ cd "$TMP"
 A="-n1 -s3 -l20000 -u1e-7 -e10000 -C10 -E0.001 -D0.1 --ado-block 2000 --fastq --bam -#3"
 "$BIN" $A -oCL6 >/dev/null 2>&1; "$BIN" $A --compress-level 1 -oCL1 >/dev/null 2>&1; "$BIN" $A --compress-level 9 -oCL9 >/dev/null 2>&1
 h() { gzip -dc < "$1" | md5sum; }
-if [ "$(h CL6/reads_1/cell0001.R1.fastq.gz)" = "$(h CL1/reads_1/cell0001.R1.fastq.gz)" ] && [ "$(h CL6/reads_1/cell0001.R1.fastq.gz)" = "$(h CL9/reads_1/cell0001.R1.fastq.gz)" ] \
-   && [ "$(h CL6/reads_1/cell0001.bam)" = "$(h CL1/reads_1/cell0001.bam)" ] && [ "$(h CL6/reads_1/cell0001.bam)" = "$(h CL9/reads_1/cell0001.bam)" ] \
-   && [ "$(stat -c %s CL1/reads_1/cell0001.bam)" -gt "$(stat -c %s CL9/reads_1/cell0001.bam)" ]; then ok "levels 1, 6 and 9 give the same BAM and FASTQ content (level 1 is larger)"; else bad "--compress-level"; echo "    fastq md5: $(h CL6/reads_1/cell0001.R1.fastq.gz) $(h CL1/reads_1/cell0001.R1.fastq.gz) $(h CL9/reads_1/cell0001.R1.fastq.gz)"; echo "    bam md5: $(h CL6/reads_1/cell0001.bam) $(h CL1/reads_1/cell0001.bam) $(h CL9/reads_1/cell0001.bam)"; echo "    sizes: $(stat -c %s CL6/reads_1/cell0001.bam) $(stat -c %s CL1/reads_1/cell0001.bam) $(stat -c %s CL9/reads_1/cell0001.bam)"; fi
+if [ "$(h CL6/reads_1/tumor0001.R1.fastq.gz)" = "$(h CL1/reads_1/tumor0001.R1.fastq.gz)" ] && [ "$(h CL6/reads_1/tumor0001.R1.fastq.gz)" = "$(h CL9/reads_1/tumor0001.R1.fastq.gz)" ] \
+   && [ "$(h CL6/reads_1/tumor0001.bam)" = "$(h CL1/reads_1/tumor0001.bam)" ] && [ "$(h CL6/reads_1/tumor0001.bam)" = "$(h CL9/reads_1/tumor0001.bam)" ] \
+   && [ "$(stat -c %s CL1/reads_1/tumor0001.bam)" -gt "$(stat -c %s CL9/reads_1/tumor0001.bam)" ]; then ok "levels 1, 6 and 9 give the same BAM and FASTQ content (level 1 is larger)"; else bad "--compress-level"; echo "    fastq md5: $(h CL6/reads_1/tumor0001.R1.fastq.gz) $(h CL1/reads_1/tumor0001.R1.fastq.gz) $(h CL9/reads_1/tumor0001.R1.fastq.gz)"; echo "    bam md5: $(h CL6/reads_1/tumor0001.bam) $(h CL1/reads_1/tumor0001.bam) $(h CL9/reads_1/tumor0001.bam)"; echo "    sizes: $(stat -c %s CL6/reads_1/tumor0001.bam) $(stat -c %s CL1/reads_1/tumor0001.bam) $(stat -c %s CL9/reads_1/tumor0001.bam)"; fi
 "$BIN" $A --compress-level 10 -oCL0 >/dev/null 2>&1 && bad "--compress-level 10 accepted" || ok "--compress-level out of range is rejected"
 rm -rf CL6 CL1 CL9 CL0
 cd "$ROOT"
@@ -1445,7 +1445,7 @@ cd "$TMP"
 A="-n1 -s6 -l20000 -u1e-7 -e10000 -C10 -E0.001 -D0.1 --ado-block 2000 --gain-sd 0.4 --gain-len 3000 -A0.01 0.0002 0 --qual-sd 0.5 --strand-bias 0.5 --fastq --bam --normal-bulk-depth 5 -#4"
 OMP_NUM_THREADS=1 "$BIN" $A -oTH1 >/dev/null 2>&1; OMP_NUM_THREADS=3 "$BIN" $A -oTH3 >/dev/null 2>&1
 same=1
-for f in cell0001.bam cell0006.bam normal.bam cell0002.R1.fastq.gz cell0005.R2.fastq.gz truth.vcf; do cmp -s TH1/reads_1/$f TH3/reads_1/$f || { same=0; echo "    differs: $f"; }; done
+for f in tumor0001.bam tumor0006.bam normal.bam tumor0002.R1.fastq.gz tumor0005.R2.fastq.gz truth.vcf; do cmp -s TH1/reads_1/$f TH3/reads_1/$f || { same=0; echo "    differs: $f"; }; done
 [ $same = 1 ] && ok "1 and 3 threads give identical BAM, FASTQ and truth files" || bad "reads mode depends on the number of threads"
 rm -rf TH1 TH3
 cd "$ROOT"
@@ -1455,7 +1455,7 @@ cd "$TMP"
 A="-n1 -s9 -l20000 -u1e-7 -e10000 -C10 -E0.001 -D0.1 --ado-block 2000 -B0.4 0.01 --bam --fastq -#6"
 OMP_NUM_THREADS=1 "$BIN" $A -oDB1 >/dev/null 2>&1; OMP_NUM_THREADS=3 "$BIN" $A -oDB3 >/dev/null 2>&1
 same=1
-for f in cell0001.bam cell0004.bam cell0005.bam cell0003.R1.fastq.gz doublets.tsv; do cmp -s DB1/reads_1/$f DB3/reads_1/$f || { same=0; echo "    differs: $f"; }; done
+for f in tumor0001.bam tumor0004.bam tumor0005.bam tumor0003.R1.fastq.gz doublets.tsv; do cmp -s DB1/reads_1/$f DB3/reads_1/$f || { same=0; echo "    differs: $f"; }; done
 [ $same = 1 ] && ok "1 and 3 threads give identical files with doublets" || bad "doublets in reads mode depend on the number of threads"
 nd=$(tail -n +2 DB1/reads_1/doublets.tsv 2>/dev/null | wc -l)
 [ "$nd" -gt 0 ] && ok "doublets.tsv lists $nd doublets" || bad "doublets.tsv has no doublets"
@@ -1465,7 +1465,7 @@ import sys, subprocess, re, glob
 dr, root = sys.argv[1:3]
 dbl = set(l.split("\t")[0] for l in open(dr + "/doublets.tsv").read().splitlines()[1:])
 ds, ss = [], []
-for f in sorted(glob.glob(dr + "/cell*.bam")):
+for f in sorted(glob.glob(dr + "/tumor*.bam")):
     o = subprocess.run(["python3", root + "/tools/bamcheck.py", dr + "/ref.fa", f], capture_output=True, text=True).stdout.strip().splitlines()[-1]
     if "sorted True" not in o: sys.exit(1)
     (ds if f.split("/")[-1][:-4] in dbl else ss).append(float(re.search(r"depth ([0-9.]+)X", o).group(1)))
@@ -1514,7 +1514,7 @@ cd "$TMP"
 printf "# a C after GG: 8 times the error\nGGC 8\n" > ctx.txt
 A="-n1 -s6 -#3 -l30000 -u1e-7 -e10000 -C20 -E0.004 --bam"
 OMP_NUM_THREADS=1 "$BIN" $A --seq-context ctx.txt -oSC1 >/dev/null 2>&1; OMP_NUM_THREADS=3 "$BIN" $A --seq-context ctx.txt -oSC3 >/dev/null 2>&1; "$BIN" $A -oSC0 >/dev/null 2>&1
-cmp -s SC1/reads_1/cell0002.bam SC3/reads_1/cell0002.bam && ok "1 and 3 threads give identical BAM files" || bad "--seq-context depends on the number of threads"
+cmp -s SC1/reads_1/tumor0002.bam SC3/reads_1/tumor0002.bam && ok "1 and 3 threads give identical BAM files" || bad "--seq-context depends on the number of threads"
 if command -v python3 >/dev/null; then
 python3 - "$ROOT" <<'P' && ok "GGC has several times the error of the other contexts (both reads of the pair) and the mean error is the same as without the option" || bad "context-dependent sequencing errors"
 import sys, glob, collections
@@ -1524,7 +1524,7 @@ comp = {'A':'T','C':'G','G':'C','T':'A'}
 def stats(d):
     name, ref = b.read_fasta(d + "/reads_1/ref.fa")
     tot = collections.Counter(); err = collections.Counter()
-    for f in sorted(glob.glob(d + "/reads_1/cell*.bam")):
+    for f in sorted(glob.glob(d + "/reads_1/tumor*.bam")):
         t, refs, recs = b.parse_bam(f)
         for r in recs:
             if r['flag'] & 1024: continue
@@ -1557,7 +1557,7 @@ echo "2g58. --damage: G>T in the forward reads and C>A in the reverse reads (ori
 cd "$TMP"
 A="-n1 -s6 -#3 -l30000 -u1e-7 -e10000 -C20 -E0.0005 --bam"
 OMP_NUM_THREADS=1 "$BIN" $A --damage "G>T:0.03" -oDM1 >/dev/null 2>&1; OMP_NUM_THREADS=3 "$BIN" $A --damage "G>T:0.03" -oDM3 >/dev/null 2>&1
-cmp -s DM1/reads_1/cell0002.bam DM3/reads_1/cell0002.bam && ok "1 and 3 threads give identical BAM files" || bad "--damage depends on the number of threads"
+cmp -s DM1/reads_1/tumor0002.bam DM3/reads_1/tumor0002.bam && ok "1 and 3 threads give identical BAM files" || bad "--damage depends on the number of threads"
 if command -v python3 >/dev/null; then
 python3 - "$ROOT" <<'P' && ok "G>T is about 0.03 in the forward reads and C>A in the reverse reads, and the other substitutions stay at the baseline" || bad "orientation bias of --damage"
 import sys, glob, collections
@@ -1565,7 +1565,7 @@ sys.path.insert(0, sys.argv[1] + "/tools")
 import bamcheck as b
 name, ref = b.read_fasta("DM1/reads_1/ref.fa")
 c = collections.Counter(); t = collections.Counter()
-for f in sorted(glob.glob("DM1/reads_1/cell*.bam")):
+for f in sorted(glob.glob("DM1/reads_1/tumor*.bam")):
     _, _, recs = b.parse_bam(f)
     for r in recs:
         o = 'R' if r['flag'] & 16 else 'F'
@@ -1590,9 +1590,9 @@ cd "$TMP"
 A="-n1 -s6 -#4 -l60000 -u1e-7 -e10000 -C15 -E0.002 -A0.01 0.0001 0 --damage G>T:0.01 -B0.3 0.01 --bam --fastq"
 CELLCOAL_READ_TILE=1000 "$BIN" $A -oTL1 >/dev/null 2>&1; CELLCOAL_READ_TILE=262144 "$BIN" $A -oTL2 >/dev/null 2>&1; CELLCOAL_READ_TILE=1000000000 "$BIN" $A -oTL3 >/dev/null 2>&1
 same=1
-for f in cell0001.bam cell0003.bam cell0006.bam cell0003.bam.bai; do cmp -s TL1/reads_1/$f TL2/reads_1/$f && cmp -s TL1/reads_1/$f TL3/reads_1/$f || { same=0; echo "    differs: $f"; }; done
+for f in tumor0001.bam tumor0003.bam tumor0006.bam tumor0003.bam.bai; do cmp -s TL1/reads_1/$f TL2/reads_1/$f && cmp -s TL1/reads_1/$f TL3/reads_1/$f || { same=0; echo "    differs: $f"; }; done
 [ $same = 1 ] && ok "the BAM files (with doublets, amplification errors and damage) are the same for tiles of 1000, 262144 and 1e9 bases" || bad "the BAM files depend on the size of the tile"
-a=$(zcat TL1/reads_1/cell0002.R1.fastq.gz | paste - - - - | sort | md5sum); b=$(zcat TL2/reads_1/cell0002.R1.fastq.gz | paste - - - - | sort | md5sum)
+a=$(zcat TL1/reads_1/tumor0002.R1.fastq.gz | paste - - - - | sort | md5sum); b=$(zcat TL2/reads_1/tumor0002.R1.fastq.gz | paste - - - - | sort | md5sum)
 [ "$a" = "$b" ] && ok "the FASTQ files have the same reads (in another order)" || bad "the reads of the FASTQ depend on the size of the tile"
 rm -rf TL1 TL2 TL3
 cd "$ROOT"
@@ -1848,7 +1848,7 @@ rm -rf ID1 ID2; "$BIN" -n1 -s8 -l30000 -u1e-9 -e1000 -b1 -C20 -E0 -D0 --bam --fa
 python3 indelchk.py ID1/reads_1 >/dev/null 2>&1 && ok "every indel of a read is in the truth, every spanned indel is in the reads, and the aligned bases match the reference" || bad "indels in reads"
 grep -q "DEL" ID1/reads_1/indels_truth.vcf && grep -q "INS" ID1/reads_1/indels_truth.vcf && ok "indels_truth.vcf has insertions and deletions" || bad "indels_truth.vcf"
 CELLCOAL_READ_TILE=1024 "$BIN" -n1 -s8 -l30000 -u1e-9 -e1000 -b1 -C20 -E0 -D0 --bam --fastq --indel-rate 300 -#3 -oID2 >/dev/null 2>&1
-[ "$(zcat ID1/reads_1/cell0003.bam | md5sum)" = "$(zcat ID2/reads_1/cell0003.bam | md5sum)" ] && ok "the BAM with indels does not depend on the size of the tile" || bad "indel BAM depends on tile"
+[ "$(zcat ID1/reads_1/tumor0003.bam | md5sum)" = "$(zcat ID2/reads_1/tumor0003.bam | md5sum)" ] && ok "the BAM with indels does not depend on the size of the tile" || bad "indel BAM depends on tile"
 "$BIN" -n1 -s5 -l500 -u1e-6 -C10 -E0.01 --bam --indel-rate 0.1 --indel-max 140 > id1.out 2>&1
 grep -q "bad --indel-rate" id1.out && ok "a bad --indel-max is an error" || bad "bad indel option accepted"
 "$BIN" -n1 -s5 -l500 -u1e-6 -C10 --indel-rate 0.1 > id2.out 2>&1
@@ -1866,7 +1866,7 @@ def run_len(p):  # homopolymer run containing 0-based p in the reference
     while b+1<len(ref) and ref[b+1]==ref[p]: b+=1
     return a,b
 nr=nI=nD=nmis=bad=0
-for fn in sorted(glob.glob(d+'/cell*.bam')):
+for fn in sorted(glob.glob(d+'/tumor*.bam')):
     data=gzip.open(fn,'rb').read()
     lt=struct.unpack('<i',data[4:8])[0]; o=8+lt; nref=struct.unpack('<i',data[o:o+4])[0]; o+=4
     for _ in range(nref):
@@ -1902,7 +1902,7 @@ PYEOF
 "$BIN" -n1 -s6 -l30000 -u1e-9 -e1000 -b1 -C20 -E0 -D0 --bam --fastq --homopolymer-error 0.01 -#2 -oID4 >/dev/null 2>&1
 python3 homochk.py ID4/reads_1 >/dev/null 2>&1 && ok "--homopolymer-error: insertions and deletions of one base only in homopolymers of 3 or more bases, the rest of the read matches the reference" || bad "homopolymer indel errors"
 CELLCOAL_READ_TILE=1024 "$BIN" -n1 -s6 -l30000 -u1e-9 -e1000 -b1 -C20 -E0 -D0 --bam --fastq --homopolymer-error 0.01 -#2 -oID5 >/dev/null 2>&1
-[ "$(zcat ID4/reads_1/cell0002.bam | md5sum)" = "$(zcat ID5/reads_1/cell0002.bam | md5sum)" ] && ok "the BAM with homopolymer errors does not depend on the size of the tile" || bad "homopolymer BAM depends on tile"
+[ "$(zcat ID4/reads_1/tumor0002.bam | md5sum)" = "$(zcat ID5/reads_1/tumor0002.bam | md5sum)" ] && ok "the BAM with homopolymer errors does not depend on the size of the tile" || bad "homopolymer BAM depends on tile"
 printf "chr1 1 15000 0.05\nchr1 15001 30000 4\n" > idrr.bed
 "$BIN" -n1 -s6 -u1e-9 -e1000 -b1 -C10 -E0 -D0 -l15000 --blocks 2 --contig 1 --bam --indel-rate 300 --region-rates idrr.bed -#2 -oID6 >/dev/null 2>&1
 awk '!/^#/{if($2<=15000)a++;else b++}END{exit !(b > 10 * (a + 1))}' ID6/reads_1/indels_truth.vcf && ok "--region-rates: the indels follow the regional multipliers" || bad "indels do not follow --region-rates"
@@ -1993,7 +1993,7 @@ def hap(f):
     h = {}
     for l in open(f):
         q = l.split()
-        if len(q) == 2 and q[0].startswith("cell"):
+        if len(q) == 2 and q[0].startswith("tumor0"):
             h[q[0]] = q[1]
     return h
 a, b = vcf("ka/vcf"), vcf("kb/vcf")
@@ -2183,7 +2183,7 @@ assert any(l.startswith("##SAMPLE=<ID=bulk") and "Normal bulk" in l for l in h1)
 assert [r[1] for r in R0] == [r[1] for r in R1] == [r[1] for r in R2]
 fm = R1[0][8].split(":")
 iRC, iDP, iTG, iGT = fm.index("RC"), fm.index("DP"), fm.index("TG"), fm.index("GT")
-nc = len([h for h in H1 if h.startswith("cell")])
+nc = len([h for h in H1 if h.startswith("tumor0")])
 # the cells do not change when the bulk is added
 rcs = lambda r: [x.split(":")[iRC] for x in r[9:9 + nc + 1]]
 assert all(rcs(a) == rcs(b) for a, b in zip(R0, R2))
@@ -2226,7 +2226,7 @@ c = open("bk4/vcf").read().split("\n")
 assert a == b
 assert [l for l in c if l.startswith("#CHROM")][0].split("\t")[-1] == "NORMAL"
 P
-[ "$(tr '\n\t' '  ' < bk1/samples.tsv)" = "sample type cell0001 tumor cell0002 tumor cell0003 tumor cell0004 tumor cell0005 tumor cell0006 tumor cell0007 tumor cell0008 tumor cell0009 tumor cell0010 tumor cell0011 tumor cell0012 tumor cell0013 tumor cell0014 tumor cell0015 tumor cell0016 tumor cell0017 tumor cell0018 tumor cell0019 tumor cell0020 tumor outgcell healthy bulk bulk_normal " ] && [ "$(tail -1 bk4/samples.tsv)" = "$(printf 'NORMAL\tbulk_normal')" ] && ok "samples.tsv gives the type of every sample of the VCF (tumor, healthy, bulk_normal)" || bad "samples.tsv"
+[ "$(tr '\n\t' '  ' < bk1/samples.tsv)" = "sample type tumor0001 tumor tumor0002 tumor tumor0003 tumor tumor0004 tumor tumor0005 tumor tumor0006 tumor tumor0007 tumor tumor0008 tumor tumor0009 tumor tumor0010 tumor tumor0011 tumor tumor0012 tumor tumor0013 tumor tumor0014 tumor tumor0015 tumor tumor0016 tumor tumor0017 tumor tumor0018 tumor tumor0019 tumor tumor0020 tumor outgcell healthy bulk bulk_normal " ] && [ "$(tail -1 bk4/samples.tsv)" = "$(printf 'NORMAL\tbulk_normal')" ] && ok "samples.tsv gives the type of every sample of the VCF (tumor, healthy, bulk_normal)" || bad "samples.tsv"
 "$BIN" $BC --normal-bulk-contamination 0.1 -obk5 >BK5.txt 2>&1; [ $? -ne 0 ] && grep -q "need --normal-bulk-depth" BK5.txt && ok "--normal-bulk-contamination without --normal-bulk-depth is refused" || bad "--normal-bulk-contamination alone"
 "$BIN" $BC --normal-bulk-depth 30 --normal-bulk-contamination 1 -obk6 >BK6.txt 2>&1; [ $? -ne 0 ] && grep -q "has to be from 0 up to" BK6.txt && ok "--normal-bulk-contamination of 1 or more is refused" || bad "--normal-bulk-contamination range"
 "$BIN" $(echo $BC | sed 's/-E0.001/-E0/') --normal-bulk-depth 30 --normal-bulk-contamination 0.1 -obk10 >BK10.txt 2>&1; [ $? -ne 0 ] && grep -q "needs a sequencing error" BK10.txt && ok "--normal-bulk-contamination without sequencing error is refused" || bad "--normal-bulk-contamination with -E0"
@@ -2342,7 +2342,7 @@ t1 = open("tb1/samples.tsv").read().split("\n"); assert t1[-3:-1] == ["bulk\tbul
 t2 = open("tb2/samples.tsv").read().split("\n"); assert t2[-2] == "tumor_bulk\tbulk_tumor"
 assert [r[1] for r in R0] == [r[1] for r in R1] == [r[1] for r in R2]
 fm = R1[0][8].split(":"); iRC, iTG = fm.index("RC"), fm.index("TG")
-nc = len([h for h in H1 if h.startswith("cell")])
+nc = len([h for h in H1 if h.startswith("tumor0")])
 rc = lambda r, c: r[c].split(":")[iRC]
 assert all(rc(a, c) == rc(b, c) for a, b in zip(R0, R1) for c in range(9, 9 + nc + 2)), "cells or normal bulk changed"
 def tbaf(r):
@@ -2368,13 +2368,13 @@ P
 "$BIN" -n1 -s4 -l3000 -u1e-6 -e1000 -C10 -E0.001 --tumor-bulk depth=50 --bam -otb7 >TB7.txt 2>&1; [ $? -ne 0 ] && grep -aq "needs read counts" TB7.txt && ok "--tumor-bulk-depth is refused in the reads mode" || bad "--tumor-bulk with --bam"
 cd "$ROOT"
 
-echo "2g79. --healthy-cells: the names of the cells say what they are"
+echo "2g79. the names of the cells say what they are: tumor0001... (all the cells, by default) and healthy0001... (--healthy-cells)"
 cd "$TMP" && mkdir -p hn && cd hn
 HN="-n1 -s8 -l20000 -e1000 -u1e-6 -c5e-4 -C10 -E0.001 -6 -1 -3 -#5"
 "$BIN" $HN --healthy cells=3 -oh1 >/dev/null 2>&1
 "$BIN" $HN -oh0 >/dev/null 2>&1
 "$BIN" -n1 -s6 -l40000 -u1e-7 -e1000 -b1 -C10 -E0.001 -A0.01 0.001 0 --bam --healthy cells=2 -#3 -oh2 >/dev/null 2>&1
-python3 -I - <<'P' && ok "healthy cells: tumor0001... and healthy0001... in the VCF, samples.tsv, trees, genotype files and BAM files; cell0001... without the option" || bad "names of the healthy cells"
+python3 -I - <<'P' && ok "tumor0001... by default and tumor0001... plus healthy0001... with --healthy-cells, in the VCF, samples.tsv, trees, genotype files and BAM files; no cell0001..." || bad "names of the healthy cells"
 import os
 def cols(f):
     for l in open(f):
@@ -2382,7 +2382,7 @@ def cols(f):
             return l.rstrip("\n").split("\t")[9:]
 exp = ["tumor%04d" % i for i in range(1, 6)] + ["healthy%04d" % i for i in range(1, 4)] + ["outgcell"]
 assert cols("h1/vcf") == exp, cols("h1/vcf")
-assert cols("h0/vcf") == ["cell%04d" % i for i in range(1, 9)] + ["outgcell"], cols("h0/vcf")
+assert cols("h0/vcf") == ["tumor%04d" % i for i in range(1, 9)] + ["outgcell"], cols("h0/vcf")
 t = [l.split("\t") for l in open("h1/samples.tsv").read().split("\n") if l]
 assert [(a, b.strip()) for a, b in t[1:]] == [(n, "tumor") for n in exp[:5]] + [(n, "healthy") for n in exp[5:]]
 trees = open("h1/trees").read()

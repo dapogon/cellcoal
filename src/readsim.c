@@ -1178,7 +1178,7 @@ void GenerateReadLevel (long int *seed, int dataSetNum)
 		for (i=0; i<nrouts; i++)
 			{
 			if (i < numCells)
-				snprintf (rg, sizeof(rg), "%s", CellLabelP ("cell", i));
+				snprintf (rg, sizeof(rg), "%s", CellLabel (i));
 			else
 				snprintf (rg, sizeof(rg), "normal");
 			ReadOutOpen (rg, &routs[i]);
@@ -1282,7 +1282,7 @@ void GenerateReadLevel (long int *seed, int dataSetNum)
 		char	rgi[64];
 
 		if (i < numCells)
-			snprintf (rgi, sizeof(rgi), "%s", CellLabelP ("cell", i));
+			snprintf (rgi, sizeof(rgi), "%s", CellLabel (i));
 		else
 			snprintf (rgi, sizeof(rgi), "normal");
 		StartStream (base, (uint64_t) i + 1);
@@ -1334,7 +1334,7 @@ void WriteTruthVcf (int dataSetNum)
 	fprintf (fp, "##FORMAT=<ID=GT,Number=1,Type=String,Description=\"True genotype (maternal|paternal)\">\n");
 	fprintf (fp, "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT");
 	for (i=0; i<numCells; i++)
-		fprintf (fp, "\t%s", CellLabelP ("cell", i));
+		fprintf (fp, "\t%s", CellLabel (i));
 	fprintf (fp, "\n");
 		}
 	started = 1;

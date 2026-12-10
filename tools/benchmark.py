@@ -4,7 +4,7 @@
   # 1. simulate (the truth goes to reads_1/truth.vcf)
   cellcoal -s50 -l200000 -u2.4e-8 -e10000 -b1 -C10 -A0.01 0.0002 0 -E0.001 -D0.25 --ado-block 3000 \
            --gain-sd 0.4 --gain-len 8000 --amp-signature data/signatures/PTA_artifact_SCAN2.txt --bam --normal-bulk-depth 30 -oout
-  # 2a. evaluate any caller: a VCF with one column per cell (cell0001 ...) or one non-empty call per site (--vcf-sites)
+  # 2a. evaluate any caller: a VCF with one column per cell (tumor0001 ...) or one non-empty call per site (--vcf-sites)
   benchmark.py eval  out/reads_1/truth.vcf  caller.vcf
   # 2b. built-in pileup baseline on the BAM files, with and without PCR duplicates, to see what duplicates do
   benchmark.py pileup out/reads_1  --min-alt 2 --min-vaf 0.3 [--min-bq 20] [--both-strands]

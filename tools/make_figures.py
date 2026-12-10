@@ -431,7 +431,7 @@ def fig_mappability():
     regs = [(8000, 14000, 0.25), (24000, 30000, 0.6), (42000, 48000, 0.9)]
     open(bed, "w").write("".join("1\t%d\t%d\t%s\n" % r for r in regs))
     d = run("-n1", "-s4", "-#5", "-l%d" % L, "-u1e-8", "-e1000", "-C%d" % C, "-E0", "--bam", "--mappability", bed, out="mp")
-    p = os.path.join(d, "reads_1", "cell0001.bam")
+    p = os.path.join(d, "reads_1", "tumor0001.bam")
     alld, good = bam_depth(p, L), bam_depth(p, L, 20)
     B = 300
     xs = [b * B + B / 2 for b in range(L // B)]
@@ -474,8 +474,8 @@ def fig_targets():
     B = 250
     xs = [b * B + B / 2 for b in range(L // B)]
     sm = lambda v: [sum(v[b * B:(b + 1) * B]) / B for b in range(L // B)]
-    w = bam_depth(os.path.join(dw, "reads_1", "cell0001.bam"), L)
-    e = bam_depth(os.path.join(de, "reads_1", "cell0001.bam"), L)
+    w = bam_depth(os.path.join(dw, "reads_1", "tumor0001.bam"), L)
+    e = bam_depth(os.path.join(de, "reads_1", "tumor0001.bam"), L)
     fig, axs = plt.subplots(2, 1, figsize=(11, 5.4), sharex=True)
     fig.subplots_adjust(left=0.07, right=0.98, top=0.92, bottom=0.11, hspace=0.3)
     for ax, v, col, t in ((axs[0], w, "#999999", "a  Whole genome (scWGS): the depth is even along the chromosome"),

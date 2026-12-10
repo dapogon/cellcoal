@@ -643,7 +643,7 @@ static void SetNamesAndPaths (void)
 		}
 	else
 		{
-		strcpy(inCellName, "cell");
+		strcpy(inCellName, "tumor");
 		strcpy(outCellName, "outgcell");
 		strcpy(inRootCellName, "ingrroot");
 		strcpy(outRootCellName, "outgroot");

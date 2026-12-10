@@ -73,14 +73,14 @@ It simulates one replicate (`-n1`) of a sample of 6 tumor cells (`-s6`), plus a 
 
 The tree looks like this (the file has it on one line; the last cell, `outgcell`, is the healthy one):
 
-    (((cell0004:0.004826,cell0006:0.004826):0.001157,
-      ((cell0001:0.002138,(cell0003:0.000414,cell0002:0.000414):0.001724):0.000367,
-        cell0005:0.002505):0.003478):0.002991,outgcell:0.008974);
+    (((tumor0004:0.004826,tumor0006:0.004826):0.001157,
+      ((tumor0001:0.002138,(tumor0003:0.000414,tumor0002:0.000414):0.001724):0.000367,
+        tumor0005:0.002505):0.003478):0.002991,outgcell:0.008974);
 
 and `snv_gen` has, after the number of replicates and the label `[#1]`, the number of cells and variable sites (here `7 70`), the positions of those sites and one line per cell with its genotype at each of them (`CG` is a heterozygous genotype, `AA` a homozygous one):
 
-    cell0001  CG TC AA AC GT CC GA CC CC TT CA TT AA AA GG AA CG GG AA ...
-    cell0002  CG TC AA AC GT CC GG CC CC TT CA TT AA AA GC AG CC GG TA ...
+    tumor0001  CG TC AA AC GT CC GA CC CC TT CA TT AA AA GG AA CG GG AA ...
+    tumor0002  CG TC AA AC GT CC GG CC CC TT CA TT AA AA GC AG CC GG TA ...
 
 The healthy cell does not carry the somatic mutations, so the cells with a genotype that differs from its own are the mutated ones. If the program stops with *the diploid infinite sites model (ISM) has been violated*, the mutation rate and the population size give more mutations than sites: lower `-u` (or `-e`), or increase `-l`.
 
@@ -542,7 +542,7 @@ The text genotypes (SNV and full genotypes) list the alleles of all the copies, 
 
 | Output | What it shows with copy-number events |
 |---|---|
-| SNV and full genotypes (`-1`, `-3`), haplotypes (`-2`, `-4`, `-Y`, `-5`) | the alleles of all the copies; the haplotype files have one row for every copy (`cell0001m`, `cell0001m2`, `cell0001p`, ...; `-` where the cell has fewer copies) |
+| SNV and full genotypes (`-1`, `-3`), haplotypes (`-2`, `-4`, `-Y`, `-5`) | the alleles of all the copies; the haplotype files have one row for every copy (`tumor0001m`, `tumor0001m2`, `tumor0001p`, ...; `-` where the cell has fewer copies) |
 | VCF | `TG` lists the alleles of all the copies (`A|G|G`) and the extra FORMAT field `CN` gives the number of copies of each haplotype (`2|1`) |
 | Read counts and reads | the reads of a haplotype are shared among its copies: a site with copies A,A,G has allele fractions 2/3 and 1/3 for that haplotype |
 | `cnv_events` (`cnv_events_dir/` with `-v`) | one row per loss or gain, in the order in which they were applied: type, haplotype, start and end of the segment (1-based, inclusive) and the cells that carry it |
@@ -682,7 +682,7 @@ cellcoal -n1 -s25 -l1000000 -e10000 -u1e-7 -b1 -c1e-3 -S2 1 0.4 2 0.6 --signatur
 
 Checks: with read counts (20 cells, 500 kb, 30X, rate 1e-5, `--amp-signature pta`, fraction 0.9) the 111 events had a mean VAF of the artifact base of 0.453 and 74% were C>T or G>A; with reads (3 cells, 60 kb, 30X, rate 1e-4) the 18 events had a mean VAF of 0.446 in the BAM files (one simulation each).
 
-**Healthy cells in the tree (`--healthy`).** Real samples can include normal cells whose lineages left the germline very early in development (for example the cells of different colonic crypts), long before the tumor founder appears. `--healthy` replaces some of the `-s` cells by such cells: `-s` still counts all the cells, and the last `cells` of them are healthy (at least 2 cells stay tumor). The tumor cells coalesce as always. Each healthy cell is its own lineage: it leaves the trunk, the branch from the germline root to the tumor founder (branch `-k`), at a time drawn uniformly in the oldest fraction `early` of the trunk, counted from the germline root, and keeps a long old branch to the present, with the mutations of the whole development (the model, the rates and the branch scale are those of the tumor cells, and the cells go through the same genotyping, dropout, amplification and reads). **The names say what each cell is**: with `--healthy` the tumor cells are `tumor0001`, `tumor0002`... and the healthy ones `healthy0001`... (each type numbered from 1; with `-s14` and 5 healthy cells, `tumor0001` to `tumor0009` and `healthy0001` to `healthy0005`) in the VCF, the trees, the genotype files, `samples.tsv`, the BAM and FASTQ files and the rest of the outputs (without `--healthy` they are `cell0001`... as always, and the `outgcell` keeps its name). The healthy cells are in the true tree, the trees and the times file, and `samples.tsv` gives them the type `healthy` (the `outgcell` keeps its type and the bulk is `bulk_normal`). A tool that roots at the germline finds the branches that these cells share with the tumor in the trunk. It cannot be combined with a user tree, demes or clones, and rate variation among lineages (`-L`, `-K`) acts on the tumor subtree only.
+**Healthy cells in the tree (`--healthy`).** Real samples can include normal cells whose lineages left the germline very early in development (for example the cells of different colonic crypts), long before the tumor founder appears. `--healthy` replaces some of the `-s` cells by such cells: `-s` still counts all the cells, and the last `cells` of them are healthy (at least 2 cells stay tumor). The tumor cells coalesce as always. Each healthy cell is its own lineage: it leaves the trunk, the branch from the germline root to the tumor founder (branch `-k`), at a time drawn uniformly in the oldest fraction `early` of the trunk, counted from the germline root, and keeps a long old branch to the present, with the mutations of the whole development (the model, the rates and the branch scale are those of the tumor cells, and the cells go through the same genotyping, dropout, amplification and reads). **The names say what each cell is**: with `--healthy` the tumor cells are `tumor0001`, `tumor0002`... and the healthy ones `healthy0001`... (each type numbered from 1; with `-s14` and 5 healthy cells, `tumor0001` to `tumor0009` and `healthy0001` to `healthy0005`) in the VCF, the trees, the genotype files, `samples.tsv`, the BAM and FASTQ files and the rest of the outputs (without `--healthy` all the cells are tumor cells, `tumor0001`..., and the `outgcell` keeps its name). The healthy cells are in the true tree, the trees and the times file, and `samples.tsv` gives them the type `healthy` (the `outgcell` keeps its type and the bulk is `bulk_normal`). A tool that roots at the germline finds the branches that these cells share with the tumor in the trunk. It cannot be combined with a user tree, demes or clones, and rate variation among lineages (`-L`, `-K`) acts on the tumor subtree only.
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -1576,7 +1576,7 @@ Name of the file with a diploid reference genome in FASTA format, with a maximum
 
   **Meaning**            **Standard label**   **Tumor label**
   ---------------------- -------------------- -----------------
-  sample cell 1          cell0001             tumcell0001
+  sample cell 1          tumor0001            tumcell0001
   outgroup cell          outgcell             healthycell
   sample MRCA            ingrroot             tumoralroot
   sample-outgroup MRCA   outgroot             healthyroot

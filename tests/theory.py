@@ -178,7 +178,7 @@ def true_haps(path):
         if l.startswith("[#"):
             if cur: out.append(cur)
             cur = {}
-        elif len(f) == 2 and f[0].startswith("cell") and f[0][-1] in "mp":
+        elif len(f) == 2 and f[0].startswith("tumor0") and f[0][-1] in "mp":
             cur.setdefault(f[0][:-1], {})[f[0][-1]] = f[1]
     if cur: out.append(cur)
     return out
@@ -188,7 +188,7 @@ def full_gen(path):
         f = l.split()
         if l.startswith("[#"):
             cur = {}; out.append(cur)
-        elif len(f) > 2 and f[0].startswith("cell"):
+        elif len(f) > 2 and f[0].startswith("tumor0"):
             cur[f[0]] = f[1:]
     return out
 th = true_haps(os.path.join(d, "Results", "true_hap")); fg = full_gen(os.path.join(d, "Results", "full_gen"))

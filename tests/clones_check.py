@@ -135,7 +135,7 @@ def forward(rng, gr, cells):
 
 
 def newick_pair_times(nwk, n):
-    """time to the coalescence of every pair of cells (cell0001 ... celln) of a tree in Newick with branch lengths in generations"""
+    """time to the coalescence of every pair of cells (tumor0001 ... tumorn) of a tree in Newick with branch lengths in generations"""
     parent, length, name = [-1], [0.0], [None]
     cur, i = 0, 0
     while i < len(nwk) and nwk[i] != ";":

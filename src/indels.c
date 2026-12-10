@@ -391,7 +391,7 @@ void IndelsWriteVcf (const char *dir)
 		fprintf (fp, "##FORMAT=<ID=GT,Number=1,Type=String,Description=\"True genotype (maternal|paternal): 1 when the haplotype carries the indel\">\n");
 		fprintf (fp, "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT");
 		for (i=0; i<numCells; i++)
-			fprintf (fp, "\t%s", CellLabelP ("cell", i));
+			fprintf (fp, "\t%s", CellLabel (i));
 		fprintf (fp, "\n");
 		}
 	started = 1;

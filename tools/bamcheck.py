@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Minimal BAM reader and checker for the BAM files written by CellCoal (--bam); no dependencies.
 
-  bamcheck.py ref.fa cell0001.bam [more.bam ...]
+  bamcheck.py ref.fa tumor0001.bam [more.bam ...]
 
 Reports reads, duplicates, coordinate order, mean depth, mismatch rate against the reference (with and without
 the PCR duplicates) and checks that the BAI index finds every read of a window."""

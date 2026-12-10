@@ -92,9 +92,8 @@ void PrepareSeparateFiles (int replicate)
 /**************** Print Trees ***************/
 /*  Print trees to treefile in Newick format */
 
-/* The name of cell i (0-based): the prefix and four digits (cell0001). With --healthy-cells the name says what the cell is: the tumor cells are
-   tumor0001, tumor0002... and the healthy ones healthy0001... (the last cells; each type is numbered from 1). Eight names are kept, so that a
-   call can have two of them. */
+/* The name of cell i (0-based): the prefix and four digits. The prefix is "tumor" (tumor0001, tumor0002...; tumcell with -W), and with --healthy-cells
+   the healthy cells, the last ones, are healthy0001, healthy0002... (each type is numbered from 1). Eight names are kept, so that a call can have two. */
 const char *CellLabelP (const char *prefix, int i)
 	{
 	static char ring[8][MAX_NAME];
@@ -106,7 +105,7 @@ const char *CellLabelP (const char *prefix, int i)
 		int nT = numCells - healthyCells;
 
 		if (i < nT)
-			snprintf (b, MAX_NAME, "%s%04d", (strcmp (prefix, "cell") == 0) ? "tumor" : prefix, i + 1);
+			snprintf (b, MAX_NAME, "%s%04d", prefix, i + 1);
 		else
 			snprintf (b, MAX_NAME, "%s%04d", (strcmp (inCellName, "tumcell") == 0) ? "healthycell" : "healthy", i - nT + 1);
 		}
@@ -575,7 +574,7 @@ static void PrintHaplotypeRow (FILE *fp, int row, const int *sites, int n, int k
 	fputc ('\n', fp);
 	}
 
-/* label of the row of the rank-th copy (rank >= 2) of a haplotype of a cell: cell0001m2, cell0001p3 */
+/* label of the row of the rank-th copy (rank >= 2) of a haplotype of a cell: tumor0001m2, tumor0001p3 */
 static void PrintCopyLabel (FILE *fp, int i, char kind, int rank)
 	{
 	if (doUserTree == NO)
