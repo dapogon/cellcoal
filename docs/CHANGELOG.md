@@ -2,6 +2,9 @@
 
 Every release has its own file with all the details (`docs/CHANGES-X.Y.Z.md`); this page lists them, newest first. The README has a short summary of each series.
 
+## 2.11.1
+**Names of the cells: `tumor0001`... (were `cell0001`...; `healthy0001`... with `--healthy-cells`), also in `cellforward`.** `--wga pta` fitted to real PTA data (allelic imbalance), `--gain-shared-sd`, `--tumor-bulk` (tumor bulk sample), the options of the normal bulk renamed `--normal-bulk-*`, `tools/het_overdispersion.py`. See CHANGES-2.11.1.
+
 ## 2.11.0
 Healthy cells in the tree: `--healthy cells=N,early=F` (or `--healthy-cells`, `--healthy-early`). See CHANGES-2.11.0.
 
