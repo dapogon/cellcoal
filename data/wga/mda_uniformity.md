@@ -1,6 +1,6 @@
 # Calibration of the MDA gain (`--wga mda`): evenness of the depth and allelic imbalance
 
-**What is fitted.** The amplification gain of `--wga mda`: `--gain-sd` (a gain for each haplotype: unbalances the two alleles), `--gain-shared-sd` (a gain for both haplotypes together: depth only), `--gain-len` and the allelic dropout `-D`, with the same method as for PTA (`data/wga/pta_uniformity.md`, the real counts and the estimator are the same). The rest of the preset (`-J2`, `--ado-block`, `-A0.05 0.01 0`) is not calibrated: `-J` describes the variation among the cells of a design (the real cells have a coefficient of variation of the depth of 0.36, which is a gamma shape of about 8, but that depends on how the library was sequenced), the length of the lost segments and the amplification errors are not measured here.
+**What is fitted.** The amplification gain of `--wga mda`: `--gain-sd` (a gain for each haplotype: unbalances the two alleles), `--gain-shared-sd` (a gain for both haplotypes together: depth only), `--gain-len` and the allelic dropout `-D`, with the same method as for PTA (`data/wga/pta_uniformity.md`, the real counts and the estimator are the same). The amplification error `-A` is fitted separately (last section). The rest of the preset (`-J2`, `--ado-block`) is not calibrated: `-J` describes the variation among the cells of a design (the real cells have a coefficient of variation of the depth of 0.36, which is a gamma shape of about 8, but that depends on how the library was sequenced), the length of the lost segments and the amplification errors are not measured here.
 
 Until 2.11.1 the preset was `--gain-sd 0.8 --gain-len 100000 -D0.2`, theoretical values. Its allelic imbalance was already right, but its depth was far too even (it had no gain shared by the two haplotypes).
 
@@ -58,3 +58,7 @@ One real sample (10 cells, one lab). The cells of MDA differ much among themselv
 ## Reproduce
 
 The real counts: box job `hetvaf_counts` of `dapogon/cesga-box` (`results/box/20261209-1620-hetvaf-counts/counts.tsv.gz`), then `python3 tools/het_overdispersion.py counts counts.tsv.gz`. The simulation: `python3 tools/het_overdispersion.py vcf RESULTS/vcf` on a run with `-c` and read counts, for example `cellcoal -n1 -s20 -l3000000 -u1e-8 -e10000 -c3e-3 -C25 -E0.001 -4 --wga mda`; the depth with `--depth window=100000` (file `coverage.tsv`).
+
+## Amplification error (`-A`)
+
+Same target, method and real numbers as in `data/wga/pta_uniformity.md` (section "Amplification error"). Real SCMDA: third-allele fraction 0.00097, P(>=1) 0.0283, P(>=2) 0.0007, P(>=3) 0.00005; the real bulk (sequencing error alone) 0.00010. The old preset `-A0.05 0.01 0` gave 0.034, 35 times too many. The new `-A0.0012 0.000003 0` (with `-E0.00015`) gives 0.00097, 0.0283, 0.0009 and 0.00009. The real amplification error of SCMDA is therefore lower than that of PTA (the opposite of the theoretical starting values). The variance 0.000006 gave P(>=2) 0.0012, a little too high. The error spectrum is the generic one (no signature).

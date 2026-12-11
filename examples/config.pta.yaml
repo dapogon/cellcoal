@@ -13,7 +13,7 @@ gain_sd: 0.37         # PTA: gain of every haplotype (allelic imbalance), fitted
 gain_shared_sd: 0.31  # gain shared by both haplotypes (depth uniformity: Gini and MAPD of the same cells)
 gain_len: 200000
 ado: 0.02
-amplification_error: [0.01, 0.002, 0]
+amplification_error: [0.0028, 0.00005, 0]   # fitted to the reads with a third allele at heterozygous sites of 10 real PTA cells (data/wga/pta_uniformity.md)
 amp_signature: pta   # the PTA artifact signature of SCAN2 (68% C>T), built in; the same as --wga pta
 sequencing_error: 0.001
 seed: 1

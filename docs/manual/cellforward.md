@@ -69,7 +69,7 @@ cellcoal -n100 -s30 -l10000 -Tfwd/trees.nwk
 | `summary.tsv` | per replicate: attempts (tumors that died out or were too small before this one), time, cells, clones, maximum number of drivers, time to the MRCA of the sample (generations before the end) |
 | `log.txt` | the command and the seed |
 
-The format of `trees.nwk` and of the tables is the exchange format of the section 5.1.5 of the manual of CellCoal (Newick, one tree per line, branch lengths in expected mutations per site, cells `cell0001`, ...); it is a contract that does not change without a note in the changes of the version.
+The format of `trees.nwk` and of the tables is the exchange format of the section 5.1.5 of the manual of CellCoal (Newick, one tree per line, branch lengths in expected mutations per site, cells `tumor0001`, ...); it is a contract that does not change without a note in the changes of the version.
 
 ## What is checked
 

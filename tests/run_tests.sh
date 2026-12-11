@@ -2089,7 +2089,7 @@ PC="-n2 -s10 -l30000 -u1e-6 -e10000 -b1 -C20 -E0.001 -4 -#7"
 "$BIN" $PC -A0.02 0.0002 0 --amp-signature "$ROOT/data/signatures/PTA_artifact_SCAN2.txt" -ops2 >/dev/null 2>&1
 "$BIN" $PC --wga pta -ops3 >PS3.txt 2>&1
 "$BIN" $PC --wga pta --amp-signature "$ROOT/data/signatures/PTA_artifact_SCAN2.txt" -ops4 >/dev/null 2>&1
-"$BIN" $PC -J5 --gain-sd 0.37 --gain-shared-sd 0.31 --gain-len 200000 --ado-block 5000 -D0.02 -A0.01 0.002 0 -ops5 >/dev/null 2>&1
+"$BIN" $PC -J5 --gain-sd 0.37 --gain-shared-sd 0.31 --gain-len 200000 --ado-block 5000 -D0.02 -A0.0028 0.00005 0 -ops5 >/dev/null 2>&1
 rows() { grep -v '^#\|^\[\|^[0-9]*$' "$1/vcf" | md5sum; }
 [ "$(rows ps1)" = "$(rows ps2)" ] && [ -s ps1/vcf ] && ok "--amp-signature pta gives the same data as the file of SCAN2" || bad "--amp-signature pta"
 grep -q -- "--amp-signature pta" PS3.txt && [ "$(rows ps3)" = "$(rows ps4)" ] && [ "$(rows ps3)" != "$(rows ps5)" ] && ok "--wga pta includes the PTA signature (and it changes the errors)" || bad "--wga pta signature"

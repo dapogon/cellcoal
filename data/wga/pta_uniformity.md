@@ -1,6 +1,6 @@
 # Calibration of the PTA gain (`--wga pta`): evenness of the depth and allelic imbalance
 
-**What is fitted.** The amplification gain of `--wga pta`: `--gain-sd` (a gain for each haplotype: unbalances the two alleles), `--gain-shared-sd` (a gain for both haplotypes together: depth only), `--gain-len` and the allelic dropout `-D`. They are fitted to two properties of real PTA data at once: (1) how uneven the depth is along the genome (Gini and MAPD of windows of 100 kb) and (2) how unbalanced the two alleles of a heterozygous site are (overdispersion rho of the allele counts and the fraction of sites with one allele lost). The rest of the preset (`-J5`, `--ado-block`, `-A`, the PTA error signature) is not calibrated here, and `--wga mda` is not calibrated yet (the real SCMDA numbers are at the end).
+**What is fitted.** The amplification gain of `--wga pta`: `--gain-sd` (a gain for each haplotype: unbalances the two alleles), `--gain-shared-sd` (a gain for both haplotypes together: depth only), `--gain-len` and the allelic dropout `-D`. They are fitted to two properties of real PTA data at once: (1) how uneven the depth is along the genome (Gini and MAPD of windows of 100 kb) and (2) how unbalanced the two alleles of a heterozygous site are (overdispersion rho of the allele counts and the fraction of sites with one allele lost). The amplification error `-A` is fitted separately (last section); the rest of the preset (`-J5`, `--ado-block`, the PTA error signature) is not calibrated here, and `--wga mda` is not calibrated yet (the real SCMDA numbers are at the end).
 
 Until 2.11.0 the preset was `--gain-sd 0.55 --gain-len 180000 -D0.05` (2.8.1, fitted only to the depth). With one gain per haplotype the same parameter sets the depth unevenness and the allelic imbalance, and the allelic imbalance of that preset was about twice the real one (rho 0.14 against 0.075), as CallMeCell found on real data (9 Dec 2026, its fit of rho at the grid cap of 0.33 against 0.05-0.15 in NA12878).
 
@@ -47,3 +47,19 @@ One real sample, one lab, one 20 Mb slice (chr20), sites in the GIAB confident r
 ## Reproduce
 
 Real counts: box job `hetvaf_counts` of `dapogon/cesga-box` (result in `results/box/20261209-1620-hetvaf-counts/counts.tsv.gz`), then `python3 tools/het_overdispersion.py counts counts.tsv.gz`. Simulation: `python3 tools/het_overdispersion.py vcf RESULTS/vcf` on a run with `-c` and read counts, for example `cellcoal -n1 -s10 -l20000000 -u1e-8 -e10000 -c5e-4 -C30 -E0.001 -4 --wga pta`.
+
+## Amplification error (`-A`)
+
+**Target.** Reads that are neither the reference nor the alternative allele at germline heterozygous sites (NA12878, chr20:10-30 Mb, GIAB HG001 v4.2.1 hets outside difficult regions, sites with 20-45 reads). They come from sequencing error (`-E`) and from errors made during amplification (`-A`). The real bulk (no amplification) gives the sequencing error alone.
+
+| Sample | Third-allele fraction of the reads | P(>=1 such read) | P(>=2) | P(>=3) |
+|---|---|---|---|---|
+| Real bulk | 0.00010 | 0.0032 | 0 | 0 |
+| Real PTA (10 cells) | 0.00207 | 0.0541 | 0.0064 | 0.00101 |
+| Real SCMDA (10 cells) | 0.00097 | 0.0283 | 0.0007 | 0.00005 |
+| Simulated, old preset `-A0.01 0.002 0` | 0.0072 | | | |
+| Simulated, new preset `-A0.0028 0.00005 0` (seed 1 / seed 9) | 0.00200 / 0.00193 | 0.0527 / 0.0509 | 0.0064 / 0.0064 | 0.00104 / 0.00095 |
+
+**Conditions.** Counts mode, `-C30 -c3e-3 -s8 -l1000000 -u1e-8 -e10000 -4 -E0.00015 --amp-signature pta`; tri-allelic germline sites (two SNPs on the two haplotypes) are excluded by their true genotype. The real sequencing error is about 0.00015 per base (tests elsewhere use 0.001, which is higher).
+
+**Result.** The old preset made 3.6 times more third-allele reads than the real PTA cells; `-A0.0028 0.00005 0` matches the fraction and the tail (P(>=2), P(>=3)). Only the amount is fitted: the error spectrum is the PTA signature of `--amp-signature pta`, not fitted here.
