@@ -518,7 +518,7 @@ copies of every cell:</p>
 <p>In this run four of the six cells have lost the paternal copy of the
 sites 628 to 823 (<code>cnv_events</code> lists the event and the cells
 that carry it; <code>cnv_segments</code> has one row per cell and
-segment, for example <code>cell0002 628 823 1 0 1</code>: one maternal
+segment, for example <code>tumor0002 628 823 1 0 1</code>: one maternal
 copy, no paternal copy, one copy in total), and in <code>snv_gen</code>
 the genotypes of the SNVs inside the lost segment of those cells show
 only the maternal allele (<code>G|-</code>).</p>
@@ -2907,12 +2907,17 @@ errors do not propagate</td>
 <p><code>examples/config.mda.yaml</code> and
 <code>examples/config.pta.yaml</code> are two complete configurations
 (read counts mode) that differ in those options. <strong>Their numbers
-are illustrative, not measured</strong>: the published comparisons (for
-example Gonzalez-Pena et al. 2021, <em>PNAS</em> 118: e2024176118) give
-the order of the differences (PTA covers more of the genome, more
-uniformly, with less dropout and fewer false positives than MDA), not
-parameters for a model like this one, so the values have to be taken
-from your own data. With the two examples,
+are only partly measured</strong>: the gains, the dropout and the
+amplification error of the two examples were fitted to the depth, the
+allele counts and the reads with a third allele of 10 PTA and 10 MDA
+(SCMDA) single cells of NA12878 (<code>data/wga/pta_uniformity.md</code>
+and <code>data/wga/mda_uniformity.md</code>), and the rest (cell-to-cell
+variation of the depth, length of the dropout segments) is illustrative:
+the published comparisons (for example Gonzalez-Pena et al. 2021,
+<em>PNAS</em> 118: e2024176118) give the order of the differences (PTA
+covers more of the genome, more uniformly, with less dropout and fewer
+false positives than MDA), not parameters for a model like this one, so
+the values have to be taken from your own data. With the two examples,
 <code>cellcoal --config examples/config.pta.yaml</code> and the same
 with <code>mda</code>, the effect of the method on the calling can be
 compared with the same genealogy (same seed).</p>
@@ -4990,6 +4995,15 @@ opt-in), with <code>--artifact-cell-var</code>,
 <td>5.4.4</td>
 </tr>
 <tr class="even">
+<td>2.11.2</td>
+<td><code>--wga mda</code> depth fitted to real SCMDA
+(<code>--gain-shared-sd 1.0</code>); <code>-A</code> of
+<code>--wga pta</code> and <code>--wga mda</code> fitted to the
+third-allele reads of real cells (the simulated data of
+<code>--wga</code> change)</td>
+<td>5.4.4</td>
+</tr>
+<tr class="odd">
 <td>2.11.1</td>
 <td>Names of the cells that say what they are (<code>tumor0001</code>…,
 <code>healthy0001</code>…), <code>--healthy-cells</code>;
@@ -5000,14 +5014,14 @@ opt-in), with <code>--artifact-cell-var</code>,
 counts and <code>samples.tsv</code> (2.10)</td>
 <td>5.4.3, 5.4.4</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.6.2</td>
 <td><code>--damage</code> (library damage with orientation bias); reads
 mode in tiles (memory independent of the genome length; the reads of a
 given seed change)</td>
 <td>5.5</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.5</td>
 <td>Copy-number losses and gains interleaved with SNVs, deletions and
 cnLOH; <code>--phase</code>, haplotypes per copy,
@@ -5015,7 +5029,7 @@ cnLOH; <code>--phase</code>, haplotypes per copy,
 build; 2.5.2: README and manual)</td>
 <td>5.2.8, 5.2.9</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.4</td>
 <td>Reads (<code>--bam</code>, <code>--fastq</code>) with duplicates,
 qualities and strand bias; chromosome in blocks, real references,
@@ -5023,13 +5037,13 @@ germline VCF; dropout in segments, amplification gain, signature
 profiles from files; the three modes are explicit</td>
 <td>5.5, 5.3, 5.4.1, 5.4.3, 5.4.4</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.3</td>
 <td>Tumor only (<code>--no-outgroup</code>);
 <code>--min-alt-reads</code> and <code>--min-alt-vaf</code></td>
 <td>5.1.1, 5.6</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.2</td>
 <td><code>--fast</code>, ADO per cell and correlations among the
 parameters of the cells, BCF, <code>--summary</code>,
@@ -5038,14 +5052,14 @@ quickstart, Windows, fuzzing, sanitizers and validation against
 theory</td>
 <td>6.11.4, 5.4.7, 7.1, 8.1</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.1</td>
 <td>Sparse genomes, streamed read counts, bulk read counts,
 <code>-Z</code>, <code>-z</code>, <code>-M</code>, <code>-O</code>,
 <code>-J</code>, modules, configuration files, run record, plots</td>
 <td>4.3, 7.2, 6.11.2</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.0</td>
 <td>Bug fixes, faster, lighter, parallel (OpenMP) read counts</td>
 <td>4.1</td>

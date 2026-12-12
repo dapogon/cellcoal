@@ -2,6 +2,9 @@
 
 Every release has its own file with all the details (`docs/CHANGES-X.Y.Z.md`); this page lists them, newest first. The README has a short summary of each series.
 
+## 2.11.2
+**`--wga mda` and `--wga pta` fitted further to real NA12878 data.** `--wga mda`: depth (new `--gain-shared-sd 1.0`; Gini and MAPD now match the real SCMDA cells). Both presets: the amplification error `-A` (reads with a third allele) fitted to the real PTA and SCMDA cells (`-A0.0028 0.00005 0` and `-A0.0012 0.000003 0`). The simulated data of `--wga pta|mda` change; explicit options are kept. See CHANGES-2.11.2.
+
 ## 2.11.1
 **Names of the cells: `tumor0001`... (were `cell0001`...; `healthy0001`... with `--healthy-cells`), also in `cellforward`.** `--wga pta` fitted to real PTA data (allelic imbalance), `--gain-shared-sd`, `--tumor-bulk` (tumor bulk sample), the options of the normal bulk renamed `--normal-bulk-*`, `tools/het_overdispersion.py`. See CHANGES-2.11.1.
 
