@@ -2,6 +2,9 @@
 
 Every release has its own file with all the details (`docs/CHANGES-X.Y.Z.md`); this page lists them, newest first. The README has a short summary of each series.
 
+## 2.11.3
+Documentation only: a performance tip for the output of read-count simulations (`--vcf-fields`, `--output vcf-gz`, `--bcf`). The program does not change. See CHANGES-2.11.3.
+
 ## 2.11.2
 **`--wga mda` and `--wga pta` fitted further to real NA12878 data.** `--wga mda`: depth (new `--gain-shared-sd 1.0`; Gini and MAPD now match the real SCMDA cells). Both presets: the amplification error `-A` (reads with a third allele) fitted to the real PTA and SCMDA cells (`-A0.0028 0.00005 0` and `-A0.0012 0.000003 0`). The simulated data of `--wga pta|mda` change; explicit options are kept. See CHANGES-2.11.2.
 

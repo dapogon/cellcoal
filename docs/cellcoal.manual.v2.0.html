@@ -4586,6 +4586,16 @@ and <code>-C10</code>, <code>--vcf-fields GT:DP:AD:PL</code> gives 16.5
 MB instead of 114 MB. It applies to the VCF and to the BCF
 (<code>--bcf</code>); <code>CN</code> is written only with copy-number
 events.</p>
+<p><em>Performance tip.</em> The time of a read-count simulation with
+many cells and sites is dominated by the random numbers of the reads and
+by writing the VCF, and the default VCF is large (about 240 bytes per
+cell and site). To save disk and time without changing the simulated
+data, write only the fields you need
+(<code>--vcf-fields GT:DP:PL</code>), or compress the output
+(<code>--output vcf-gz</code> or <code>--bcf</code>). Example, counts
+mode with <code>-s100 -l500000 -C10 -E0.001 -c1e-3</code>: 5.2 GB and 22
+s by default against 458 MB and 15.5 s with
+<code>--vcf-fields GT:DP:PL</code> (one run each).</p>
 <p>With copy-number events the field <code>TG</code> lists the alleles
 of all the copies (<code>A|G|G</code>) and an extra field
 <code>CN</code> gives the number of copies of each haplotype
@@ -4995,6 +5005,12 @@ opt-in), with <code>--artifact-cell-var</code>,
 <td>5.4.4</td>
 </tr>
 <tr class="even">
+<td>2.11.3</td>
+<td>Documentation only: performance tip for the output of read-count
+simulations</td>
+<td>6.9</td>
+</tr>
+<tr class="odd">
 <td>2.11.2</td>
 <td><code>--wga mda</code> depth fitted to real SCMDA
 (<code>--gain-shared-sd 1.0</code>); <code>-A</code> of
@@ -5003,7 +5019,7 @@ third-allele reads of real cells (the simulated data of
 <code>--wga</code> change)</td>
 <td>5.4.4</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.11.1</td>
 <td>Names of the cells that say what they are (<code>tumor0001</code>…,
 <code>healthy0001</code>…), <code>--healthy-cells</code>;
@@ -5014,14 +5030,14 @@ third-allele reads of real cells (the simulated data of
 counts and <code>samples.tsv</code> (2.10)</td>
 <td>5.4.3, 5.4.4</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.6.2</td>
 <td><code>--damage</code> (library damage with orientation bias); reads
 mode in tiles (memory independent of the genome length; the reads of a
 given seed change)</td>
 <td>5.5</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.5</td>
 <td>Copy-number losses and gains interleaved with SNVs, deletions and
 cnLOH; <code>--phase</code>, haplotypes per copy,
@@ -5029,7 +5045,7 @@ cnLOH; <code>--phase</code>, haplotypes per copy,
 build; 2.5.2: README and manual)</td>
 <td>5.2.8, 5.2.9</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.4</td>
 <td>Reads (<code>--bam</code>, <code>--fastq</code>) with duplicates,
 qualities and strand bias; chromosome in blocks, real references,
@@ -5037,13 +5053,13 @@ germline VCF; dropout in segments, amplification gain, signature
 profiles from files; the three modes are explicit</td>
 <td>5.5, 5.3, 5.4.1, 5.4.3, 5.4.4</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.3</td>
 <td>Tumor only (<code>--no-outgroup</code>);
 <code>--min-alt-reads</code> and <code>--min-alt-vaf</code></td>
 <td>5.1.1, 5.6</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.2</td>
 <td><code>--fast</code>, ADO per cell and correlations among the
 parameters of the cells, BCF, <code>--summary</code>,
@@ -5052,14 +5068,14 @@ quickstart, Windows, fuzzing, sanitizers and validation against
 theory</td>
 <td>6.11.4, 5.4.7, 7.1, 8.1</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>2.1</td>
 <td>Sparse genomes, streamed read counts, bulk read counts,
 <code>-Z</code>, <code>-z</code>, <code>-M</code>, <code>-O</code>,
 <code>-J</code>, modules, configuration files, run record, plots</td>
 <td>4.3, 7.2, 6.11.2</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>2.0</td>
 <td>Bug fixes, faster, lighter, parallel (OpenMP) read counts</td>
 <td>4.1</td>
