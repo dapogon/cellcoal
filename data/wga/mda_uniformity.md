@@ -62,3 +62,7 @@ The real counts: box job `hetvaf_counts` of `dapogon/cesga-box` (`results/box/20
 ## Amplification error (`-A`)
 
 Same target, method and real numbers as in `data/wga/pta_uniformity.md` (section "Amplification error"). Real SCMDA: third-allele fraction 0.00097, P(>=1) 0.0283, P(>=2) 0.0007, P(>=3) 0.00005; the real bulk (sequencing error alone) 0.00010. The old preset `-A0.05 0.01 0` gave 0.034, 35 times too many. The new `-A0.0012 0.000003 0` (with `-E0.00015`) gives 0.00097, 0.0283, 0.0009 and 0.00009. The real amplification error of SCMDA is therefore lower than that of PTA (the opposite of the theoretical starting values). The variance 0.000006 gave P(>=2) 0.0012, a little too high. The error spectrum is the generic one (no signature).
+
+## Length of the lost segments (`--ado-block`) and `-J`
+
+See the section of the same name in `data/wga/pta_uniformity.md` (table of real SCMDA against `--ado-block` 5000, 20000, 40000 and 80000). The preset keeps `--ado-block 20000`; `-J` is not calibrated.

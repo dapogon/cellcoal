@@ -63,3 +63,27 @@ Real counts: box job `hetvaf_counts` of `dapogon/cesga-box` (result in `results/
 **Conditions.** Counts mode, `-C30 -c3e-3 -s8 -l1000000 -u1e-8 -e10000 -4 -E0.00015 --amp-signature pta`; tri-allelic germline sites (two SNPs on the two haplotypes) are excluded by their true genotype. The real sequencing error is about 0.00015 per base (tests elsewhere use 0.001, which is higher).
 
 **Result.** The old preset made 3.6 times more third-allele reads than the real PTA cells; `-A0.0028 0.00005 0` matches the fraction and the tail (P(>=2), P(>=3)). Only the amount is fitted: the error spectrum is the PTA signature of `--amp-signature pta`, not fitted here.
+
+## Length of the lost segments (`--ado-block`)
+
+**Target.** How persistent the loss of an allele is along the genome. For each cell, consecutive heterozygous sites with 10 or more reads are classified as "dropout-like" (allele fraction below 0.03 or above 0.97) or not; the statistic is P(the next site is dropout-like | this one is), by distance to the next site. NA12878, chr20:10-30 Mb, same sites and cells as above (about 2 kb between sites).
+
+| Distance to the next site | <1 kb | 1-3 kb | 3-10 kb | 10-30 kb | >30 kb |
+|---|---|---|---|---|---|
+| Real PTA (10 cells) | 0.49 | 0.25 | 0.27 | 0.29 | (2 pairs) |
+| Simulated `--ado-block 500` | 0.34 | 0.07 | 0.02 | 0.00 | |
+| Simulated `--ado-block 1000` (new preset) | 0.56 | 0.18 | 0.04 | 0.00 | |
+| Simulated `--ado-block 2000` | 0.71 | 0.37 | 0.11 | 0.00 | |
+| Simulated `--ado-block 5000` (old preset) | 0.82 | 0.60 | 0.36 | 0.19 | |
+| Simulated `--ado-block 20000` | 0.92 | 0.85 | 0.73 | 0.63 | |
+| Real SCMDA (10 cells) | 0.77 | 0.72 | 0.69 | 0.54 | 0.43 |
+| Simulated MDA `--ado-block 5000` | 0.81 | 0.63 | 0.40 | 0.23 | 0.11 |
+| Simulated MDA `--ado-block 20000` (preset) | 0.86 | 0.80 | 0.69 | 0.48 | 0.20 |
+| Simulated MDA `--ado-block 40000` | 0.88 | 0.85 | 0.78 | 0.59 | 0.45 |
+| Simulated MDA `--ado-block 80000` | 0.89 | 0.88 | 0.83 | 0.71 | 0.45 |
+
+**Conditions.** Counts mode, `--wga pta|mda` with only `--ado-block` changed, `-n1 -s20 -l8000000 -u1e-8 -e10000 -c5e-4 -C30 -E0.00015`, germline SNPs as heterozygous sites (about 2 kb apart), one simulation per row (seed 11). The number of pairs per cell is in the logs; the last columns have few pairs (tens to a few hundred), so they are uncertain.
+
+**Result.** PTA: the smallest error summed over the first four distances is at 1000 (0.66 against 0.79 at 2000 and 0.87 at 5000), so the preset uses 1000. Real PTA has a floor of about 0.27 at long distances that no segment length reproduces (it looks like regions or cells with a high loss rate, not segments), so the simulation under-represents long-range persistence. MDA: 20000 and 40000 are equally good (summed error 0.46 and 0.40) and the preset stays at 20000.
+
+**`-J` (variation of the depth among cells).** Not calibrated. In this dataset the cells were sequenced to a similar depth (CV of the mean depth among cells: PTA 0.07, SCMDA 0.26), which depends on the library preparation and not on the amplification; `-J5` (CV 0.45) is a choice for designs with cells of very different yield.
