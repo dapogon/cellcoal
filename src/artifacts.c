@@ -61,9 +61,9 @@ int ArtifactBase (long j, int allele, long int *seed)
 	return (allele + 1) & 3;
 	}
 
-/* read counts: does the haplotype hap (allele) of cell i have an artifact at site j? The probability is the rate of the cell, shared between
+/* read counts: does the haplotype with this allele of cell i have an artifact at site j? The probability is the rate of the cell, shared between
    the two haplotypes and relative to the context of the site with --amp-signature (the mean over the genome stays the rate) */
-int ArtifactAt (int i, long j, int hap, int allele, double *f, int *alt, long int *seed)
+int ArtifactAt (int i, long j, int allele, double *f, int *alt, long int *seed)
 	{
 	double	p;
 

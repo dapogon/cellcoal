@@ -426,7 +426,7 @@ extern ArtifactRec			*artList;
 extern long					artN, artCap;
 void	SetupArtifacts (long int *seed);
 int		ArtifactBase (long j, int allele, long int *seed);
-int		ArtifactAt (int i, long j, int hap, int allele, double *f, int *alt, long int *seed);
+int		ArtifactAt (int i, long j, int allele, double *f, int *alt, long int *seed);
 void	ArtifactRecord (int i, long j, int hap, int allele, int alt, double f);
 void	WriteArtifacts (int replicate);
 extern unsigned				vcfFieldMask;

@@ -726,9 +726,9 @@ void SiteReadCounts (CellSiteStr *c, int i, int j, double *probs, double **ngsEi
 		if (artifactRate > 0.0 && i < numCells && c == &CS(i,j))
 			{
 			if (thereIsMaternalAllele == YES && nEx[MATERNAL] == 0)
-				artM = ArtifactAt (i, j, MATERNAL, maternalAllele, &fM, &altM, seed);
+				artM = ArtifactAt (i, j, maternalAllele, &fM, &altM, seed);
 			if (thereIsPaternalAllele == YES && nEx[PATERNAL] == 0)
-				artP = ArtifactAt (i, j, PATERNAL, paternalAllele, &fP, &altP, seed);
+				artP = ArtifactAt (i, j, paternalAllele, &fP, &altP, seed);
 			if (artM)
 				{
 				for (e=0; e<4; e++)
