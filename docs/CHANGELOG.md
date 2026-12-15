@@ -2,6 +2,9 @@
 
 Every release has its own file with all the details (`docs/CHANGES-X.Y.Z.md`); this page lists them, newest first. The README has a short summary of each series.
 
+## 2.11.4
+**`--wga pta`: `--ado-block` 1000 (was 5000)**, fitted to how persistent allele loss is along the genome in real NA12878 PTA cells; the simulated data of `--wga pta` change. `--wga mda` keeps 20000; `-J` is not calibrated. A code cleanup (unused parameter). See CHANGES-2.11.4.
+
 ## 2.11.3
 Documentation only: a performance tip for the output of read-count simulations (`--vcf-fields`, `--output vcf-gz`, `--bcf`). The program does not change. See CHANGES-2.11.3.
 
