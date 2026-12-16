@@ -1,0 +1,55 @@
+______________________________________________________________________
+
+Cell coalescent simulation - CellCoal  version 2.11.6
+(c) 2016-2022 David Posada - dposada@uvigo.es
+______________________________________________________________________
+
+Wed Dec 16 22:29:43 2026
+Command line arguments (some might not affect) =  /home/claude/cellcoal/bin/cellcoal-2.11.6 -n1 -s10 -l2000 -j1200 -e1000 -C10 -#7 -oV3 -J5 -D0.02 -A0.0028 0.00005 0
+
+Run settings
+------------
+[Parameter file = parameters]
+
+General
+ Seed                                         =   7  
+ Number replicate data sets                   =   1  
+ Number of cells                              =   10 
+ Number of genomic sites                      =   2000
+
+Demographics
+ Effective population size                    =   1000
+
+Genealogy
+ Mean time to the MRCA (Ne generations)       =   1.7595
+ No rate variation among branches
+
+User-defined branches
+ Transforming branch length ratio             =   5.0e-01
+ Healthy tip branch length ratio              =   1.0e+00
+
+Mutation models
+ Character alphabet                           =   DNA
+ All sites evolving under the ISM diploid
+
+SNV rates
+ Fixed number of mutations                    =   1200
+ Mean number of mutation events               =   1200.00
+ Mean number of SNVs                          =   1153.00
+
+Single-cell WGA
+ Alellic dropout fixed                        =   2.0e-02
+ Maternal allelic imbalance                   =   0.5
+ Amplification error 
+  (4-template model) (mean, var)              =   2.8e-03, 5.0e-05
+ Doublet rate per cell                        =   0.0
+
+NGS
+ Sequencing coverage (Poisson)                =   10.00X
+ Coverage dispersion between cells (alpha)    =   5.00
+ Haploid coverage reduction                   =   0.50
+ Sequencing error                             =   0.0e+00
+
+
+Output files are in folder "V3":
+ Genotype likelihoods (4T_ADO model) printed to file "vcf"

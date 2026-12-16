@@ -992,6 +992,16 @@ The mutations shared by 3 or more cells have 0.503 in all cases.
 
 **`--vcf-all-sites`: every site in the VCF.** By default the VCF of read counts lists the sites where the called genotype of some cell is not homozygous reference (the `##siteRule` line of the header says it). With `--vcf-all-sites` (needs `-C`; also in the BCF and when the reads are streamed) the file lists **every site of the genome**, with the reads (`RC`), likelihoods and true genotype (`TG`) of every cell, so a program can measure what happens at the sites that nobody calls, such as the rate of error reads at the sites without a mutation, or the false-positive rate of a caller. The ID of a site is `snv` when some cell calls it as variable and `inv` when none does (it does not say whether the site is mutated: the truth is in `TG`); ALT is `.` when no read shows a base other than the reference, and a site with no called alternate allele has no `AF`. `-M` is not applied. The file has `-l` lines per replicate, so it is large for long genomes: use `--output vcf-gz` or `--bcf` and `--vcf-fields` (for example `GT:DP:RC:TG`).
 
+`tools/error_reads_by_site.py` is an example of what it is for: it reads such a VCF and gives, in the cells that carry no mutation, the fraction of cell-bases with at least one read of a base that is neither the reference nor an allele of the site, by the mutation status of the site. With `cellcoal -n1 -s100 -l25000 -j20000 -e1000 -g1e-4 -C10 -#5 --wga pta --vcf-all-sites --vcf-fields GT:DP:RC:TG -o run` and `python3 tools/error_reads_by_site.py run/vcf`:
+
+| Site class | Cell-bases | P(at least 1 third-base read) | Third-base reads per 1000 reads |
+|---|---|---|---|
+| no mutation | 2,454,942 | 0.00895 | 0.931 |
+| 1-2 carriers | 1,073,912 | 0.00894 | 0.932 |
+| 3 or more carriers | 1,597,734 | 0.00915 | 0.954 |
+
+The error reads do not depend on the mutation status of the site (only on the cell, the context and the base). The table is for the cells without a mutation that have reads; a cell-base is one cell and one of the bases that are neither the reference nor an allele of the site; the conditions are one replicate, 100 cells, 10x, seed 5 and the `--wga pta` preset.
+
 # 6. Arguments
 
 The options are grouped as in `cellcoal --help`. Every option has a single-letter or long name (`-C10`, `--bam`) and can also be given inside a group (`--depth mean=10`, `--reads bam`) or as a key of a configuration file (section 6.11.2); the three forms give identical results. Parameter files (`-F`) use the letters.

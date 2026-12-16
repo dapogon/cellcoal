@@ -3514,6 +3514,55 @@ alternate allele has no <code>AF</code>. <code>-M</code> is not applied.
 The file has <code>-l</code> lines per replicate, so it is large for
 long genomes: use <code>--output vcf-gz</code> or <code>--bcf</code> and
 <code>--vcf-fields</code> (for example <code>GT:DP:RC:TG</code>).</p>
+<p><code>tools/error_reads_by_site.py</code> is an example of what it is
+for: it reads such a VCF and gives, in the cells that carry no mutation,
+the fraction of cell-bases with at least one read of a base that is
+neither the reference nor an allele of the site, by the mutation status
+of the site. With
+<code>cellcoal -n1 -s100 -l25000 -j20000 -e1000 -g1e-4 -C10 -#5 --wga pta --vcf-all-sites --vcf-fields GT:DP:RC:TG -o run</code>
+and <code>python3 tools/error_reads_by_site.py run/vcf</code>:</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Site class</th>
+<th>Cell-bases</th>
+<th>P(at least 1 third-base read)</th>
+<th>Third-base reads per 1000 reads</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>no mutation</td>
+<td>2,454,942</td>
+<td>0.00895</td>
+<td>0.931</td>
+</tr>
+<tr class="even">
+<td>1-2 carriers</td>
+<td>1,073,912</td>
+<td>0.00894</td>
+<td>0.932</td>
+</tr>
+<tr class="odd">
+<td>3 or more carriers</td>
+<td>1,597,734</td>
+<td>0.00915</td>
+<td>0.954</td>
+</tr>
+</tbody>
+</table>
+<p>The error reads do not depend on the mutation status of the site
+(only on the cell, the context and the base). The table is for the cells
+without a mutation that have reads; a cell-base is one cell and one of
+the bases that are neither the reference nor an allele of the site; the
+conditions are one replicate, 100 cells, 10x, seed 5 and the
+<code>--wga pta</code> preset.</p>
 <h1 id="arguments">6. Arguments</h1>
 <p>The options are grouped as in <code>cellcoal --help</code>. Every
 option has a single-letter or long name (<code>-C10</code>,

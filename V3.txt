@@ -1,0 +1,5 @@
+sites: 2000; cells used: 10
+site class               cell-bases P(>= 1 third-base read) third-base reads / 1000 reads
+no mutation                   32880                0.00833                      0.852
+1-2 carriers                  10500                0.00952                      0.928
+3 or more carriers             1140                0.01053                      1.184

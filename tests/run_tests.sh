@@ -2418,6 +2418,9 @@ grep "^1$TAB" "$f0" | sort > v0.txt; grep "^1$TAB" "$f1" | sort > v1.txt
 [ "$n1" -eq 2000 ] && [ "$n2" -eq 2000 ] && [ -z "$(comm -23 v0.txt v1.txt)" ] && diff <(grep -v '^#' "$f1") <(grep -v '^#' "$f2") > /dev/null && grep -q '^##siteRule="Every site' "$f1" && ok "every site is listed (2000), the normal VCF lines are among them, and streaming gives the same file" || bad "--vcf-all-sites"
 cd "$ROOT"
 
+"$BIN" -n1 -s10 -l2000 -j1200 -e1000 -C10 -#7 --wga pta --vcf-all-sites --vcf-fields GT:DP:RC:TG -oV3 > V3.log 2>&1
+python3 "$ROOT/tools/error_reads_by_site.py" V3/vcf > V3.txt 2>&1
+grep -q "^no mutation" V3.txt && grep -q "^3 or more carriers\|^1-2 carriers" V3.txt && ok "tools/error_reads_by_site.py reads the VCF of --vcf-all-sites" || bad "tools/error_reads_by_site.py"
 cd "$ROOT"
 
 [ $fail -eq 0 ] && echo "All tests passed" || echo "Some tests FAILED"
