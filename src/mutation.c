@@ -392,7 +392,7 @@ void DecideSparseMode (void)
 	if (doNGS == YES && doBam == 0 && doFastq == 0)
 		{
 		/* reads of data sets whose per-cell, per-site data would not fit in memory are streamed in blocks of sites */
-		double	cellMB = (double) (numCells+1) * (double) numSites * (double) sizeof(CellSiteStr) / 1048576.0, streamLimitMB = 2048.0;
+		double	cellMB = (double) (numCells+1) * (double) numSites * (double) sizeof(CellSiteStr) / 1048576.0, streamLimitMB = 512.0;
 		int		streamForce = -1, supported;
 
 		if ((env = getenv ("CELLCOAL_STREAM")) != NULL && *env != '\0')

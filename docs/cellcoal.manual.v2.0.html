@@ -934,15 +934,16 @@ one replicate, one run per cell of the table (2.11.4, a computer with 8
 GB). Conditions: <code>-n1 -u1e-8 -e10000 -#3</code>, default
 outputs.</em></p>
 <p>With read counts, the per-cell, per-site data take
-<code>(cells + 1) x sites x 48</code> bytes while they are below 2048 MB
-(<code>CELLCOAL_STREAM_MB</code>); above that the reads are streamed in
-blocks and the memory stays at about 1 GB per 5 Mb (the structure of the
-sites) plus a small block. The streaming threshold is therefore reached
-at about 2.0 Mb with 20 cells, 0.44 Mb with 100 cells and 45 kb with
-1000 cells, and the memory peaks just below it (about 2.5 GB for 20
-cells and 2 Mb: 1922 MB of per-cell data, 300 MB of site structures and
-the dense genomes). Beyond the threshold the time, and not the memory,
-is the limit:</p>
+<code>(cells + 1) x sites x 48</code> bytes while they are below 512 MB
+(<code>CELLCOAL_STREAM_MB</code>; 2048 MB up to version 2.11.4); above
+that the reads are streamed in blocks and the memory stays at about 1 GB
+per 5 Mb (the structure of the sites) plus a small block. The streaming
+threshold is therefore reached at about 0.5 Mb with 20 cells, 0.11 Mb
+with 100 cells and 11 kb with 1000 cells, and the memory peaks just
+below it (about 0.7 GB for 20 cells and 0.5 Mb). Up to version 2.11.4
+the limit was 2048 MB and the peak reached about 2.5 GB (20 cells, 2
+Mb). Beyond the threshold the time, and not the memory, is the
+limit:</p>
 <table>
 <thead>
 <tr class="header">
@@ -971,20 +972,21 @@ is the limit:</p>
 </table>
 <p><em>Maximum memory and wall time of one replicate with read counts
 (<code>-C20 -E0.001 --vcf-fields GT:DP</code>), same conditions and
-computer as above (2 cores). The 1 Mb case with 20 cells uses more than
-the 5 Mb one because its per-cell, per-site data are kept in memory (960
-MB) and the 5 Mb one is streamed. Memory at 2 Mb and 20 cells (2489 MB,
-11.2 s) is the maximum for that number of cells.
-<code>CELLCOAL_STREAM_MB=512</code> lowers this peak to 410 MB in the
-same time (10.9 s) and without changing the results.</em></p>
+computer as above (2 cores). The values were measured with version
+2.11.4 and a limit of 2048 MB: the 1 Mb case with 20 cells uses more
+than the 5 Mb one because its per-cell, per-site data are kept in memory
+(960 MB) and the 5 Mb one is streamed. With the current limit (512 MB) 1
+Mb and 20 cells is streamed too, and 2 Mb and 20 cells needs 410 MB in
+the same time (10.9 s instead of 11.2 s, 2489 MB).</em></p>
 <p>Up to version 2.11.4 a genome above 21.4 Mb (2^31 / 100 sites)
 stopped at the start with “cannot find an unmuted site” because of an
 integer overflow; it is fixed.</p>
 <p><strong>Streamed read counts.</strong> When the per-cell, per-site
-read data would exceed 2048 MB (environment variable
-<code>CELLCOAL_STREAM_MB</code>), read counts and genotype likelihoods
-are simulated, and the VCF, PILEUP and CATG files written, in blocks of
-sites with small memory (<code>CELLCOAL_STREAM=1</code> forces and
+read data would exceed 512 MB (environment variable
+<code>CELLCOAL_STREAM_MB</code>; 2048 MB up to version 2.11.4), read
+counts and genotype likelihoods are simulated, and the VCF, PILEUP and
+CATG files written, in blocks of sites with small memory
+(<code>CELLCOAL_STREAM=1</code> forces and
 <code>CELLCOAL_STREAM=0</code> disables it). The results are the same as
 without streaming for the same seed and any number of threads.
 Everything that can be requested with read counts is available while
