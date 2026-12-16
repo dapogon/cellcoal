@@ -2408,9 +2408,9 @@ echo '(((cell0001:10,cell0002:10):0.5,cell0003:400):100,outgcell:1);' > U2.nwk
 grep -rqh '^##siteRule="A site is listed when the called' U3/vcf && ok "the VCF header has ##siteRule" || bad "##siteRule in the VCF header"
 echo "2g81. --vcf-all-sites lists every site (also streamed), contains the normal VCF, and without it nothing changes"
 mkdir -p "$TMP/va"; cd "$TMP/va"
-"$BIN" -n1 -s10 -l2000 -j1200 -e1000 -C10 --wga pta -oV0 > V0.log 2>&1
-"$BIN" -n1 -s10 -l2000 -j1200 -e1000 -C10 --wga pta --vcf-all-sites -oV1 > V1.log 2>&1
-CELLCOAL_STREAM=1 "$BIN" -n1 -s10 -l2000 -j1200 -e1000 -C10 --wga pta --vcf-all-sites -oV2 > V2.log 2>&1
+"$BIN" -n1 -s10 -l2000 -j1200 -e1000 -C10 -#7 --wga pta -oV0 > V0.log 2>&1
+"$BIN" -n1 -s10 -l2000 -j1200 -e1000 -C10 -#7 --wga pta --vcf-all-sites -oV1 > V1.log 2>&1
+CELLCOAL_STREAM=1 "$BIN" -n1 -s10 -l2000 -j1200 -e1000 -C10 -#7 --wga pta --vcf-all-sites -oV2 > V2.log 2>&1
 f0=$(find V0 -type f -name 'vcf*' | head -1); f1=$(find V1 -type f -name 'vcf*' | head -1); f2=$(find V2 -type f -name 'vcf*' | head -1)
 TAB=$(printf '\t')
 n1=$(grep -c "^1$TAB" "$f1"); n2=$(grep -c "^1$TAB" "$f2")
