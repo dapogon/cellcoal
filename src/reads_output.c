@@ -643,6 +643,14 @@ static void PrintVCFHeader (FILE *fp)
 	fprintf (fp,"\n##filedate=");
 	PrintDate (fp);
 	fprintf (fp,"##source=CellCoal SNV simulation");
+	/* the rule that selects the sites of the file */
+	fprintf (fp,"\n##siteRule=\"A site is listed when the called (maximum-likelihood) genotype of at least one cell%s has an allele different from the reference allele",
+			(minAltReads > 0 || minAltVaf > 0.0) ? ", supported by the minimum number or fraction of reads of --min-alt-reads/--min-alt-vaf," : "");
+	if (keepTrueSites != 0)
+		fprintf (fp,", or when the site has a true variant that no cell calls (FILTER nocall)");
+	if (minVAFvcf > 0.0)
+		fprintf (fp,"; sites whose pooled VAF in reads is below %g (-M) are not listed", minVAFvcf);
+	fprintf (fp,". Sites where every called genotype is homozygous reference are not listed, even if some read has a non-reference base.\"");
 	if (blocksOn)
 		fprintf (fp,"\n##contig=<ID=%s,length=%ld>", BlocksChrom (), chromLength);
 	else

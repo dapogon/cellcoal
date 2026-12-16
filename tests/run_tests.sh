@@ -2397,5 +2397,16 @@ assert "tumor0004.bam" in files and "healthy0002.bam" in files and "cell0001.bam
 P
 cd "$ROOT"
 
+echo "2g80. a user tree with a single-child node is refused with a message (it used to crash); the VCF header says the site rule"
+mkdir -p "$TMP/ut"; cd "$TMP/ut"
+echo '((((cell0001:10,cell0002:10):0.5,cell0003:400)):100,outgcell:1);' > U1.nwk
+"$BIN" -n1 -s3 -l1000 -j100 -C10 -6 -TU1.nwk -oU1 > U1.log 2>&1; r1=$?
+echo '(((cell0001:10,cell0002:10):0.5,cell0003:400):100,outgcell:1);' > U2.nwk
+"$BIN" -n1 -s3 -l1000 -j100 -C10 -6 -TU2.nwk -oU2 > U2.log 2>&1; r2=$?
+[ $r1 -eq 255 ] && grep -q "single child" U1.log && [ $r2 -eq 0 ] && ok "a node with one child is refused (exit 255, message); the same tree without the extra parentheses runs" || bad "unary node in a user tree"
+"$BIN" -n1 -s5 -l2000 -u1e-6 -e10000 -C10 -E0.001 -oU3 > U3.log 2>&1
+grep -rqh '^##siteRule="A site is listed when the called' U3/vcf && ok "the VCF header has ##siteRule" || bad "##siteRule in the VCF header"
+cd "$ROOT"
+
 [ $fail -eq 0 ] && echo "All tests passed" || echo "Some tests FAILED"
 exit $fail

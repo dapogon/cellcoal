@@ -1577,6 +1577,32 @@ void		CheckTree (char *treeStr)
 	
 		} while (treeStr[i] != ';');
 
+	/* every internal node needs at least two children: a pair of parentheses with no comma inside is a node with one child */
+		{
+		int		depth = 0, *commas = (int*) Checked (calloc (strlen (treeStr) + 2, sizeof(int)), "Could not allocate the tree check\n");
+
+		for (i=0; treeStr[i] != ';' && treeStr[i] != '\0'; i++)
+			{
+			if (treeStr[i] == '(')
+				commas[++depth] = 0;
+			else if (treeStr[i] == ',' && depth > 0)
+				commas[depth]++;
+			else if (treeStr[i] == ')' && depth > 0)
+				{
+				if (commas[depth] == 0)
+					{
+					fprintf (stderr, "\nERROR: the tree has an internal node with a single child (extra parentheses): ");
+					for (k=0; k<=i; k++)
+						fprintf (stderr, "%c", treeStr[k]);
+					fprintf (stderr, " <- HERE\nEvery internal node of a user tree needs at least two children; remove the extra pair of parentheses\n");
+					free (commas);
+					exit (-1);
+					}
+				depth--;
+				}
+			}
+		free (commas);
+		}
 	if (numLeftPar != numRightPar)
 		{
 		fprintf (stderr, "Tree seems unbalanced (%d left and %d right parentheses)", numLeftPar, numRightPar);
