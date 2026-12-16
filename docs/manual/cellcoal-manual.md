@@ -275,7 +275,7 @@ CellCoal chooses how to store the data according to their size, and the results 
 
 *Maximum memory of the process, genotype outputs only (no reads), one replicate, one run per cell of the table (2.11.4, a computer with 8 GB). Conditions: `-n1 -u1e-8 -e10000 -#3`, default outputs.*
 
-With read counts the sites are not all kept: only the variable ones. The time, and not the memory, is then the limit:
+With read counts, the per-cell, per-site data take `(cells + 1) x sites x 48` bytes while they are below 2048 MB (`CELLCOAL_STREAM_MB`); above that the reads are streamed in blocks and the memory stays at about 1 GB per 5 Mb (the structure of the sites) plus a small block. The streaming threshold is therefore reached at about 2.0 Mb with 20 cells, 0.44 Mb with 100 cells and 45 kb with 1000 cells, and the memory peaks just below it (about 2.5 GB for 20 cells and 2 Mb: 1922 MB of per-cell data, 300 MB of site structures and the dense genomes). Beyond the threshold the time, and not the memory, is the limit:
 
 | Genome (sites) | 20 cells | 100 cells |
 |---|---|---|
@@ -283,7 +283,7 @@ With read counts the sites are not all kept: only the variable ones. The time, a
 | 5 Mb | 1011 MB, 30.8 s | 1034 MB, 127 s |
 | 10 Mb | 2013 MB, 54.6 s | 2042 MB, 279 s (4 min 39 s) |
 
-*Maximum memory and wall time of one replicate with read counts (`-C20 -E0.001 --vcf-fields GT:DP`), same conditions and computer as above (2 cores). The 1 Mb case with 20 cells uses more than the 5 Mb one because its per-cell, per-site data are kept in memory instead of streamed; this was not investigated further.*
+*Maximum memory and wall time of one replicate with read counts (`-C20 -E0.001 --vcf-fields GT:DP`), same conditions and computer as above (2 cores). The 1 Mb case with 20 cells uses more than the 5 Mb one because its per-cell, per-site data are kept in memory (960 MB) and the 5 Mb one is streamed. Memory at 2 Mb and 20 cells (2489 MB, 11.2 s) is the maximum for that number of cells. `CELLCOAL_STREAM_MB=512` lowers this peak to 410 MB in the same time (10.9 s) and without changing the results.*
 
 Up to version 2.11.4 a genome above 21.4 Mb (2^31 / 100 sites) stopped at the start with "cannot find an unmuted site" because of an integer overflow; it is fixed.
 

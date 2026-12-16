@@ -878,6 +878,108 @@ unless the read counts are streamed. The copy-number engine (section
 5.2.8) works with sparse genomes too: 10,000 cells x 1,000,000 sites
 with losses and gains take about 0.7 s and 260 MB for the genotype
 outputs.</p>
+<p><strong>Memory by genome length.</strong> The memory has a part that
+grows with the number of sites and not with the number of cells: the
+structure of every site takes about 150 bytes (145 to 160 in the runs
+below), so about 150 MB per Mb of genome; a genome of 100 Mb would need
+about 15 GB for it alone, more than most computers have. On top of that,
+dense genomes use <code>2 (2 cells + 1)</code> bytes per site (diploid,
+one byte per node of the tree) while they fit in 2048 MB, and are stored
+sparsely, with almost no cost, above that. That is why the memory does
+not always grow with the number of cells (the rows marked “sparse”).</p>
+<table>
+<thead>
+<tr class="header">
+<th>Genome (sites)</th>
+<th>20 cells</th>
+<th>100 cells</th>
+<th>1000 cells</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1 Mb</td>
+<td>216 MB (dense)</td>
+<td>521 MB (dense)</td>
+<td>164 MB (sparse)</td>
+</tr>
+<tr class="even">
+<td>5 Mb</td>
+<td>1067 MB (dense)</td>
+<td>2593 MB (dense)</td>
+<td>798 MB (sparse)</td>
+</tr>
+<tr class="odd">
+<td>10 Mb</td>
+<td>2130 MB (dense)</td>
+<td>1447 MB (sparse)</td>
+<td>1588 MB (sparse)</td>
+</tr>
+<tr class="even">
+<td>20 Mb</td>
+<td>4256 MB (dense)</td>
+<td>2890 MB (sparse)</td>
+<td>3174 MB (sparse)</td>
+</tr>
+<tr class="odd">
+<td>30 Mb</td>
+<td>4298 MB (sparse)</td>
+<td>4333 MB (sparse)</td>
+<td>4755 MB (sparse)</td>
+</tr>
+</tbody>
+</table>
+<p><em>Maximum memory of the process, genotype outputs only (no reads),
+one replicate, one run per cell of the table (2.11.4, a computer with 8
+GB). Conditions: <code>-n1 -u1e-8 -e10000 -#3</code>, default
+outputs.</em></p>
+<p>With read counts, the per-cell, per-site data take
+<code>(cells + 1) x sites x 48</code> bytes while they are below 2048 MB
+(<code>CELLCOAL_STREAM_MB</code>); above that the reads are streamed in
+blocks and the memory stays at about 1 GB per 5 Mb (the structure of the
+sites) plus a small block. The streaming threshold is therefore reached
+at about 2.0 Mb with 20 cells, 0.44 Mb with 100 cells and 45 kb with
+1000 cells, and the memory peaks just below it (about 2.5 GB for 20
+cells and 2 Mb: 1922 MB of per-cell data, 300 MB of site structures and
+the dense genomes). Beyond the threshold the time, and not the memory,
+is the limit:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Genome (sites)</th>
+<th>20 cells</th>
+<th>100 cells</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1 Mb</td>
+<td>1247 MB, 7.0 s</td>
+<td>227 MB, 24.9 s</td>
+</tr>
+<tr class="even">
+<td>5 Mb</td>
+<td>1011 MB, 30.8 s</td>
+<td>1034 MB, 127 s</td>
+</tr>
+<tr class="odd">
+<td>10 Mb</td>
+<td>2013 MB, 54.6 s</td>
+<td>2042 MB, 279 s (4 min 39 s)</td>
+</tr>
+</tbody>
+</table>
+<p><em>Maximum memory and wall time of one replicate with read counts
+(<code>-C20 -E0.001 --vcf-fields GT:DP</code>), same conditions and
+computer as above (2 cores). The 1 Mb case with 20 cells uses more than
+the 5 Mb one because its per-cell, per-site data are kept in memory (960
+MB) and the 5 Mb one is streamed. Memory at 2 Mb and 20 cells (2489 MB,
+11.2 s) is the maximum for that number of cells.
+<code>CELLCOAL_STREAM_MB=512</code> lowers this peak to 410 MB in the
+same time (10.9 s) and without changing the results.</em></p>
+<p>Up to version 2.11.4 a genome above 21.4 Mb (2^31 / 100 sites)
+stopped at the start with “cannot find an unmuted site” because of an
+integer overflow; it is fixed.</p>
 <p><strong>Streamed read counts.</strong> When the per-cell, per-site
 read data would exceed 2048 MB (environment variable
 <code>CELLCOAL_STREAM_MB</code>), read counts and genotype likelihoods
