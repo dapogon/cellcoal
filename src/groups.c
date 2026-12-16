@@ -296,6 +296,8 @@ int ExpandGroups (char **in, int n, char **out)
 			else
 				for (p = strtok_r (val, ":", &sv2); p && nv < 40; p = strtok_r (NULL, ":", &sv2))
 					vals[nv++] = p;
+			if (nv == 0)	/* a value made only of separators, for example growth=: */
+				GroupFail (g, item, "this key needs a value (key=value)");
 			if (k->kind == 'L' || k->kind == 'T')
 				{
 				out[m++] = Join (k->target, vals[0]);	/* -D0.1 */
@@ -317,6 +319,7 @@ int ExpandGroups (char **in, int n, char **out)
 					out[m++] = strdup (tp);
 					out[m++] = strdup (vals[e]);
 					}
+				free (t);
 				}
 			}
 		free (list);

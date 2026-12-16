@@ -5,10 +5,10 @@ Cell coalescent simulation - CellCoal  version 2.11.6
 (c) 2016-2022 David Posada - dposada@uvigo.es
 ______________________________________________________________________
 
-Wed Dec 16 22:29:43 2026
+Wed Dec 16 22:39:03 2026
 Command line arguments (some might not affect) =  /home/claude/cellcoal/bin/cellcoal-2.11.6 -n1 -s10 -l2000 -j1200 -e1000 -C10 -#7 -oV3 -J5 -D0.02 -A0.0028 0.00005 0Replicate #  1/1 replicate #  1/1
 
-** Simulations finished at Wed Dec 16 22:29:43 2026
+** Simulations finished at Wed Dec 16 22:39:03 2026
 
 
 Run settings
@@ -59,5 +59,5 @@ Output files are in folder "V3":
  Genotype likelihoods (4T_ADO model) printed to file "vcf"
 
 _________________________________________________________________
-Time processing: 0.0598274 seconds (0.106137 seconds of CPU time)
+Time processing: 0.0767225 seconds (0.142684 seconds of CPU time)
 

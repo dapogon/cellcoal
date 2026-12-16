@@ -1,7 +1,7 @@
 {
   "program": "CellCoal",
   "version": "version 2.11.6",
-  "finished": "2026-12-16T22:29:43Z",
+  "finished": "2026-12-16T22:39:03Z",
   "command_line": " /home/claude/cellcoal/bin/cellcoal-2.11.6 -n1 -s10 -l2000 -j1200 -e1000 -C10 -#7 -oV3 -J5 -D0.02 -A0.0028 0.00005 0",
   "options": {
     "n": 1,
@@ -35,6 +35,6 @@
   "environment": {},
   "compiler": "13.3.0",
   "openmp": true,
-  "wall_seconds": 0.060,
-  "cpu_seconds": 0.106
+  "wall_seconds": 0.077,
+  "cpu_seconds": 0.143
 }

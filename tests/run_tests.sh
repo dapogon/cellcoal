@@ -2406,6 +2406,13 @@ echo '(((cell0001:10,cell0002:10):0.5,cell0003:400):100,outgcell:1);' > U2.nwk
 [ $r1 -eq 255 ] && grep -q "single child" U1.log && [ $r2 -eq 0 ] && ok "a node with one child is refused (exit 255, message); the same tree without the extra parentheses runs" || bad "unary node in a user tree"
 "$BIN" -n1 -s5 -l2000 -u1e-6 -e10000 -C10 -E0.001 -oU3 > U3.log 2>&1
 grep -rqh '^##siteRule="A site is listed when the called' U3/vcf && ok "the VCF header has ##siteRule" || bad "##siteRule in the VCF header"
+echo "2g82. a group key whose value has no content (growth=:) is an error, not a crash"
+"$BIN" -n1 -s5 -l100 --tree growth=: > "$TMP/gk.txt" 2>&1; r=$?
+[ $r -ne 139 ] && [ $r -ne 134 ] && grep -aqi "needs a value" "$TMP/gk.txt" && ok "an empty group value is refused with a message" || bad "empty group value"
+echo "2g83. an infinite copy-number rate is refused (it used to run until the system killed the program)"
+"$BIN" -n1 -s5 -l100 --seg-loss-rate 1e999 > "$TMP/lr.txt" 2>&1; r=$?
+"$BIN" -n1 -s5 -l100 --seg-gain-rate nan > "$TMP/gr.txt" 2>&1; r2=$?
+[ $r -eq 255 ] && [ $r2 -eq 255 ] && grep -aq "from 0 to 1000" "$TMP/lr.txt" && ok "infinite and nan copy-number rates are refused" || bad "infinite copy-number rate"
 echo "2g81. --vcf-all-sites lists every site (also streamed), contains the normal VCF, and without it nothing changes"
 mkdir -p "$TMP/va"; cd "$TMP/va"
 "$BIN" -n1 -s10 -l2000 -j1200 -e1000 -C10 -#7 --wga pta -oV0 > V0.log 2>&1

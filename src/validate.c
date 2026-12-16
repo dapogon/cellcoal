@@ -188,6 +188,13 @@ int RunMode (void)
 void CheckModeOptions (void)
 	{
 	int		reads = (RunMode () == 2), counts = (RunMode () == 1), genotypes = (RunMode () == 0);
+
+	/* an infinite or huge rate of copy-number events would make the program allocate until the system kills it */
+	if (!(lossRate >= 0.0 && lossRate <= 1000.0) || !(gainRate >= 0.0 && gainRate <= 1000.0))
+		{
+		fprintf (stderr, "\nERROR: --seg-loss-rate and --seg-gain-rate must be numbers from 0 to 1000\n");
+		exit (-1);
+		}
 	struct { const char *name; int given; int countsOnly; } o[] =
 		{
 		{"-I (allelic imbalance)", doAllelicImbalance == YES, 1},
