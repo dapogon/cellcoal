@@ -2,6 +2,9 @@
 
 Every release has its own file with all the details (`docs/CHANGES-X.Y.Z.md`); this page lists them, newest first. The README has a short summary of each series.
 
+## 2.11.5
+**Less memory, and genomes above 21.4 Mb work.** The per-site structure is smaller (10 Mb, 100 cells: 2362 -> 1447 MB); a genome of more than 21.4 Mb no longer stops with "cannot find an unmuted site" (integer overflow, fixed); read counts are streamed above 512 MB of per-cell data (was 2048 MB; 20 cells, 2 Mb: 2489 -> 410 MB, same time). The results do not change. Manual 4.3 has memory tables by genome length. See CHANGES-2.11.5.
+
 ## 2.11.4
 **`--wga pta`: `--ado-block` 1000 (was 5000)**, fitted to how persistent allele loss is along the genome in real NA12878 PTA cells; the simulated data of `--wga pta` change. `--wga mda` keeps 20000; `-J` is not calibrated. A code cleanup (unused parameter). See CHANGES-2.11.4.
 
