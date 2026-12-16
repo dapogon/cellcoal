@@ -93,6 +93,7 @@ int					doBam = 0, doFastq = 0, readLen = 150;	/* read-level simulator (--bam, -
 int					compressLevel = 6;		/* zlib level of the BGZF files: BAM, BCF and FASTQ.gz (--compress-level) */
 char				*seqContextFile = "";
 char				*damageSpec = "";
+int					vcfAllSites = 0;	/* --vcf-all-sites: the VCF lists every site, also those that no cell calls and the invariant ones */
 int					keepTrueSites = 0;	/* --keep-true-sites: write also the sites with a true mutation that no cell calls */
 char				*vcfFieldsSpec = "";	/* --vcf-fields: the FORMAT fields of the VCF with read counts (empty: the default set) */
 unsigned			vcfFieldMask = VCF_DEFAULT;

@@ -419,6 +419,7 @@ extern int					compressLevel;
 extern char					*seqContextFile;
 extern char					*damageSpec;
 extern char					*vcfFieldsSpec;
+extern int					vcfAllSites;
 extern int					keepTrueSites;
 extern double				artifactRate, artifactCellVar, artifactFrac, artifactFracVar;	/* --artifact-rate, --artifact-cell-var, --artifact-frac, --artifact-frac-var */
 extern double				*cellArtRate;

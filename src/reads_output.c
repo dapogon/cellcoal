@@ -576,7 +576,9 @@ static void VCFSiteLine (FILE *fp, int j)
 	fprintf (fp, ";NS=%d", allSites[j].countCellswithData);
 
 	/* VFC: INFO: AF (true alternate allele frequencies) */
-	fprintf (fp, ";AF");
+	if ((allSites[j].countA > 0 && referenceAllele != A) || (allSites[j].countC > 0 && referenceAllele != C) ||
+		(allSites[j].countG > 0 && referenceAllele != G) || (allSites[j].countT > 0 && referenceAllele != T) || vcfAllSites == 0)
+		fprintf (fp, ";AF");	/* with --vcf-all-sites a site without a called alternate allele has no AF */
 	{
 	const char *afSep = "=";
 	if (allSites[j].countA > 0 && referenceAllele != A)
@@ -644,13 +646,18 @@ static void PrintVCFHeader (FILE *fp)
 	PrintDate (fp);
 	fprintf (fp,"##source=CellCoal SNV simulation");
 	/* the rule that selects the sites of the file */
-	fprintf (fp,"\n##siteRule=\"A site is listed when the called (maximum-likelihood) genotype of at least one cell%s has an allele different from the reference allele",
+	if (vcfAllSites != 0)
+		fprintf (fp,"\n##siteRule=\"Every site of the genome is listed (--vcf-all-sites), also the sites that no cell calls as variable (ID inv); ALT is . when no read shows a base other than the reference; the true genotypes are in TG\"");
+	else
+		{
+		fprintf (fp,"\n##siteRule=\"A site is listed when the called (maximum-likelihood) genotype of at least one cell%s has an allele different from the reference allele",
 			(minAltReads > 0 || minAltVaf > 0.0) ? ", supported by the minimum number or fraction of reads of --min-alt-reads/--min-alt-vaf," : "");
 	if (keepTrueSites != 0)
 		fprintf (fp,", or when the site has a true variant that no cell calls (FILTER nocall)");
 	if (minVAFvcf > 0.0)
 		fprintf (fp,"; sites whose pooled VAF in reads is below %g (-M) are not listed", minVAFvcf);
 	fprintf (fp,". Sites where every called genotype is homozygous reference are not listed, even if some read has a non-reference base.\"");
+		}
 	if (blocksOn)
 		fprintf (fp,"\n##contig=<ID=%s,length=%ld>", BlocksChrom (), chromLength);
 	else
@@ -774,6 +781,20 @@ void PrintVCF (FILE *fp)
 	int		snv;
 
 	PrintVCFHeader (fp);
+
+	if (vcfAllSites != 0)
+		{
+		/* --vcf-all-sites: every site of the genome */
+		int		*all = (int*) Checked (malloc ((size_t) numSites * sizeof(int)), "Could not allocate the list of sites\n"), jj;
+
+		for (jj=0; jj<numSites; jj++)
+			all[jj] = jj;
+		WriteSiteLines (fp, VCFSiteLine, all, numSites, "VCF");
+		free (all);
+		if (blocksOn == 0 || blockIndex == numDataSets - 1)
+			fprintf (fp, "\n");
+		return;
+		}
 
 	/* print only apparent SNVs */
 #ifdef _OPENMP
@@ -1284,7 +1305,16 @@ void StreamReads (long int *seed, FILE *fpVCFout, FILE *fpPILEUPout, FILE *fpBul
 		/* CATG and VCF lines of the block, built in parallel and written in order */
 		if (fpCATGbody)
 			WriteSiteLines (fpCATGbody, CATGSiteLine, blockSNVs, nq, "CATG");
-		if (fpVCFout)
+		if (fpVCFout && vcfAllSites != 0)
+			{
+			int		*allBlock = (int*) Checked (malloc ((size_t) nb * sizeof(int)), "Could not allocate the list of sites\n");
+
+			for (q=0; q<nb; q++)
+				allBlock[q] = j0 + q;
+			WriteSiteLines (fpVCFout, VCFSiteLine, allBlock, nb, "VCF");
+			free (allBlock);
+			}
+		else if (fpVCFout)
 			WriteSiteLines (fpVCFout, VCFSiteLine, blockSNVs, nq, "VCF");
 		if (fpPILEUPout)
 			for (q=0; q<nq; q++)
@@ -1369,6 +1399,8 @@ int VCFSitePasses (int j)
 	{
 	long	depth, alt;
 
+	if (vcfAllSites != 0)
+		return YES;
 	if (minVAFvcf <= 0.0)
 		return YES;
 	depth = allSites[j].readCountACGT;

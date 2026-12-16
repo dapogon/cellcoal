@@ -73,5 +73,6 @@
 	X(gain_shared_sd, "--gain-shared-sd", '\305', 2, gainSharedSd, 0) \
 	X(tumor_bulk_depth, "--tumor-bulk-depth", '\306', 2, tumorBulkDepth, 0) \
 	X(tumor_bulk_purity, "--tumor-bulk-purity", '\307', 2, tumorBulkPurity, 0.8) \
-	X(tumor_bulk_name, "--tumor-bulk-name", '\310', 3, tumorBulkName, 0)
+	X(tumor_bulk_name, "--tumor-bulk-name", '\310', 3, tumorBulkName, 0) \
+	X(vcf_all_sites,  "--vcf-all-sites",  '\311', 0, vcfAllSites, 0)
 #endif

@@ -3496,6 +3496,24 @@ are not added. Example (40 cells, 200 kb, <code>-C5</code>, ADO 0.1,
 </tbody>
 </table>
 <p>The mutations shared by 3 or more cells have 0.503 in all cases.</p>
+<p><strong><code>--vcf-all-sites</code>: every site in the VCF.</strong>
+By default the VCF of read counts lists the sites where the called
+genotype of some cell is not homozygous reference (the
+<code>##siteRule</code> line of the header says it). With
+<code>--vcf-all-sites</code> (needs <code>-C</code>; also in the BCF and
+when the reads are streamed) the file lists <strong>every site of the
+genome</strong>, with the reads (<code>RC</code>), likelihoods and true
+genotype (<code>TG</code>) of every cell, so a program can measure what
+happens at the sites that nobody calls, such as the rate of error reads
+at the sites without a mutation, or the false-positive rate of a caller.
+The ID of a site is <code>snv</code> when some cell calls it as variable
+and <code>inv</code> when none does (it does not say whether the site is
+mutated: the truth is in <code>TG</code>); ALT is <code>.</code> when no
+read shows a base other than the reference, and a site with no called
+alternate allele has no <code>AF</code>. <code>-M</code> is not applied.
+The file has <code>-l</code> lines per replicate, so it is large for
+long genomes: use <code>--output vcf-gz</code> or <code>--bcf</code> and
+<code>--vcf-fields</code> (for example <code>GT:DP:RC:TG</code>).</p>
 <h1 id="arguments">6. Arguments</h1>
 <p>The options are grouped as in <code>cellcoal --help</code>. Every
 option has a single-letter or long name (<code>-C10</code>,

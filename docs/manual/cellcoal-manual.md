@@ -990,6 +990,8 @@ The summary table has `singleton_sites` and `singleton_recall`, so that the loss
 
 The mutations shared by 3 or more cells have 0.503 in all cases.
 
+**`--vcf-all-sites`: every site in the VCF.** By default the VCF of read counts lists the sites where the called genotype of some cell is not homozygous reference (the `##siteRule` line of the header says it). With `--vcf-all-sites` (needs `-C`; also in the BCF and when the reads are streamed) the file lists **every site of the genome**, with the reads (`RC`), likelihoods and true genotype (`TG`) of every cell, so a program can measure what happens at the sites that nobody calls, such as the rate of error reads at the sites without a mutation, or the false-positive rate of a caller. The ID of a site is `snv` when some cell calls it as variable and `inv` when none does (it does not say whether the site is mutated: the truth is in `TG`); ALT is `.` when no read shows a base other than the reference, and a site with no called alternate allele has no `AF`. `-M` is not applied. The file has `-l` lines per replicate, so it is large for long genomes: use `--output vcf-gz` or `--bcf` and `--vcf-fields` (for example `GT:DP:RC:TG`).
+
 # 6. Arguments
 
 The options are grouped as in `cellcoal --help`. Every option has a single-letter or long name (`-C10`, `--bam`) and can also be given inside a group (`--depth mean=10`, `--reads bam`) or as a key of a configuration file (section 6.11.2); the three forms give identical results. Parameter files (`-F`) use the letters.

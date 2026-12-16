@@ -2406,6 +2406,18 @@ echo '(((cell0001:10,cell0002:10):0.5,cell0003:400):100,outgcell:1);' > U2.nwk
 [ $r1 -eq 255 ] && grep -q "single child" U1.log && [ $r2 -eq 0 ] && ok "a node with one child is refused (exit 255, message); the same tree without the extra parentheses runs" || bad "unary node in a user tree"
 "$BIN" -n1 -s5 -l2000 -u1e-6 -e10000 -C10 -E0.001 -oU3 > U3.log 2>&1
 grep -rqh '^##siteRule="A site is listed when the called' U3/vcf && ok "the VCF header has ##siteRule" || bad "##siteRule in the VCF header"
+echo "2g81. --vcf-all-sites lists every site (also streamed), contains the normal VCF, and without it nothing changes"
+mkdir -p "$TMP/va"; cd "$TMP/va"
+"$BIN" -n1 -s10 -l2000 -j1200 -e1000 -C10 --wga pta -oV0 > V0.log 2>&1
+"$BIN" -n1 -s10 -l2000 -j1200 -e1000 -C10 --wga pta --vcf-all-sites -oV1 > V1.log 2>&1
+CELLCOAL_STREAM=1 "$BIN" -n1 -s10 -l2000 -j1200 -e1000 -C10 --wga pta --vcf-all-sites -oV2 > V2.log 2>&1
+f0=$(find V0 -type f -name 'vcf*' | head -1); f1=$(find V1 -type f -name 'vcf*' | head -1); f2=$(find V2 -type f -name 'vcf*' | head -1)
+TAB=$(printf '\t')
+n1=$(grep -c "^1$TAB" "$f1"); n2=$(grep -c "^1$TAB" "$f2")
+grep "^1$TAB" "$f0" | sort > v0.txt; grep "^1$TAB" "$f1" | sort > v1.txt
+[ "$n1" -eq 2000 ] && [ "$n2" -eq 2000 ] && [ -z "$(comm -23 v0.txt v1.txt)" ] && diff <(grep -v '^#' "$f1") <(grep -v '^#' "$f2") > /dev/null && grep -q '^##siteRule="Every site' "$f1" && ok "every site is listed (2000), the normal VCF lines are among them, and streaming gives the same file" || bad "--vcf-all-sites"
+cd "$ROOT"
+
 cd "$ROOT"
 
 [ $fail -eq 0 ] && echo "All tests passed" || echo "Some tests FAILED"

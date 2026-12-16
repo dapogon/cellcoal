@@ -107,6 +107,7 @@ static const GroupKey groupKeys[] =
 	{"call-filter", "reads",      'S', "--min-alt-reads", "a site is written only if a cell has a non-reference call with at least this many reads of the allele"},
 	{"call-filter", "vaf",        'S', "--min-alt-vaf", "... and at least this fraction of the reads of that cell"},
 	{"call-filter", "true-sites", 'F', "--keep-true-sites", "also write the sites with a true somatic mutation that no cell calls (FILTER nocall, ALT the true allele), so that the VCF has all the true sites whatever the filters"},
+	{"call-filter", "all-sites",  'F', "--vcf-all-sites", "the VCF/BCF lists every site of the genome (ID inv for the sites that no cell calls as variable, ALT . when no read shows another base), with the reads, likelihoods and the true genotype (TG) of every cell; -M is not applied"},
 	{"artifacts", "rate",       'S', "--artifact-rate", "early amplification (PTA) artifacts on one haplotype: mean number per site and cell (e.g. 1e-6 to 1e-5); the base comes from --amp-signature or -X; written to artifacts.tsv, INFO/ARTIFACT in the VCF"},
 	{"artifacts", "cell-var",   'S', "--artifact-cell-var", "variance of the artifact rate among cells (gamma, mean --artifact-rate)"},
 	{"artifacts", "frac",       'S', "--artifact-frac", "mean fraction of the templates of the haplotype that carry the artifact (default 0.9: it looks like a heterozygous mutation)"},
