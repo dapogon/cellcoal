@@ -632,7 +632,8 @@ void EvolveSitesOnTree (TreeNode *treeRoot, int genome, long int *seed)
 
 void SimulateISM (TreeNode *p, int genome, int doISMhaploid, long int *seed)
     {
-    int		i, trials, numMutations, mutationsSoFar;
+    int		i, numMutations, mutationsSoFar;
+    long	trials;
     double	totalBranchSum;
     int		*modelSites, numModelSites;
 
@@ -693,9 +694,9 @@ void SimulateISM (TreeNode *p, int genome, int doISMhaploid, long int *seed)
                ((doISMhaploid == YES) && (genome == PATERNAL) && (allSites[modelSites[i]].numMutationsPaternal != 0)))
             {
             i = RegionPickSite (modelSites, numModelSites, seed);
-            if (trials++ > 100*numModelSites)
+            if (trials++ > 100L*numModelSites)
                 {
-                fprintf (stderr, "\n\n ERROR: after %d trials cannot find an unmuted site",100*numModelSites);
+                fprintf (stderr, "\n\n ERROR: after %ld trials cannot find an unmuted site",100L*numModelSites);
                 fprintf (stderr, "\nmutations = %d   mutations so far = %d\n\n",numMutations, mutationsSoFar);
                 for (i=0; i<numModelSites; i++)
                     fprintf (stderr, "\nsite %d has %d mutations",modelSites[i]+1, allSites[modelSites[i]].numMutations);
@@ -1106,16 +1107,17 @@ static int DrawTrinucleotideClass (long int *seed, int *newState)
 
 int ChooseTrinucleotideSite (long int *seed, int *newState, int genome)
 	{
-	int			index, trindex, trials = 0;
+	int			index, trindex;
+	long		trials = 0;
 	TriNucStr	*triNucleotide = (genome == MATERNAL) ? triNucleotideMaternal : triNucleotidePaternal;
 
 	trindex = DrawTrinucleotideClass (seed, newState);
 	while (triNucleotide[trindex].numAvailablePositions == 0)
 		{
 		trindex = DrawTrinucleotideClass (seed, newState);
-		if (trials++ > 100*numSites)
+		if (trials++ > 100L*numSites)
 			{
-			fprintf (stderr, "\n\nERROR: after %d trials cannot find an non-mutated trinuc site, increase the number of sites simulated\n\n", 100*numSites);
+			fprintf (stderr, "\n\nERROR: after %ld trials cannot find an non-mutated trinuc site, increase the number of sites simulated\n\n", 100L*numSites);
 			exit(-1);
 			}
 		}
@@ -1552,7 +1554,8 @@ void GTRmodel (double Pij[4][4], double branchLength)
 */
 void EvolveCNLOHonTree (TreeNode *p, int genome, long int *seed)
 	{
-    int		i, trials, nCnloh, CNLOHsoFar;
+    int		i, nCnloh, CNLOHsoFar;
+    long	trials;
     double	totalCNLOHbranchSum;
 
 	totalCNLOHbranchSum = numSites * totalTreeLength / mutationRate * CNLOHrate;
@@ -1578,9 +1581,9 @@ void EvolveCNLOHonTree (TreeNode *p, int genome, long int *seed)
                (genome == PATERNAL && allSites[i].numCNLOHpaternal != 0))
             {
             i = RandomUniformTo(numSites, seed);
-            if (trials++ > 100*numSites)
+            if (trials++ > 100L*numSites)
                 {
-                fprintf (stderr, "\n\n ERROR: after %d trials cannot find a site without CNLOH",100*numSites);
+                fprintf (stderr, "\n\n ERROR: after %ld trials cannot find a site without CNLOH",100L*numSites);
                 fprintf (stderr, "\nCNLOH = %d  CNLOH so far = %d\n\n",nCnloh, CNLOHsoFar);
                 for (i=0; i<numSites; i++)
                     fprintf (stderr, "\nsite %d has %d CNLOHs",i+1, allSites[i].numCNLOH);
@@ -1666,7 +1669,8 @@ void SimulateCNLOHforSite (TreeNode *p, int genome, int site, long int *seed)
 */
 void EvolveDeletionsOnTree (TreeNode *p, int genome, long int *seed)
 	{
-    int		i, trials, numDeletions, deletionsSoFar;
+    int		i, numDeletions, deletionsSoFar;
+    long	trials;
     double	totalDeletionBranchSum;
 	
 	totalDeletionBranchSum = numSites * totalTreeLength / mutationRate * deletionRate;
@@ -1692,9 +1696,9 @@ void EvolveDeletionsOnTree (TreeNode *p, int genome, long int *seed)
                (genome == PATERNAL && allSites[i].numDeletionsPaternal != 0))
             {
             i = RandomUniformTo(numSites, seed);
-            if (trials++ > 100*numSites)
+            if (trials++ > 100L*numSites)
                 {
-                fprintf (stderr, "\n\n ERROR: after %d trials cannot find an undeleted site",100*numSites);
+                fprintf (stderr, "\n\n ERROR: after %ld trials cannot find an undeleted site",100L*numSites);
                 fprintf (stderr, "\ndeletions = %d   deletions so far = %d\n\n",numDeletions, deletionsSoFar);
                 for (i=0; i<numSites; i++)
                     fprintf (stderr, "\nsite %d has %d deletions",i+1, allSites[i].numDeletions);

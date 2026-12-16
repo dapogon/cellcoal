@@ -622,7 +622,8 @@ static void ISMViolation (int numMutations, int available, const char *what)
    has not mutated */
 static void PlanISM (int h, const int *sites, int ns, int hapMode, char *usedSnv[2])
 	{
-	int		m, numMutations, site, trials = 0, i, st = -1;
+	int		m, numMutations, site, i, st = -1;
+	long		trials = 0;
 
 	if (ns == 0 && sigMode == 0)
 		return;
@@ -645,9 +646,9 @@ static void PlanISM (int h, const int *sites, int ns, int hapMode, char *usedSnv
 				}
 			if (!((hapMode == NO && (usedSnv[MATERNAL][site] || usedSnv[PATERNAL][site])) || (hapMode == YES && usedSnv[h][site])))
 				break;
-			if (trials++ > 100 * numSites)
+			if (trials++ > 100L*numSites)
 				{
-				fprintf (stderr, "\n\nERROR: after %d trials cannot find an unmuted site\n", 100 * numSites);
+				fprintf (stderr, "\n\nERROR: after %ld trials cannot find an unmuted site\n", 100L*numSites);
 				exit (-1);
 				}
 			}
@@ -681,7 +682,8 @@ static void PlanFinite (int h)
 
 static void GenerateEvents (void)
 	{
-	int		h, i, m, site, trials, len;
+	int		h, i, m, site, len;
+	long		trials;
 	double	gens = totalTreeLength / mutationRate, meanLoss, meanGain;
 	char	*usedSnv[2], *usedDel[2], *usedLoh[2];
 
@@ -726,9 +728,9 @@ static void GenerateEvents (void)
 				for (trials=0; used[site]; trials++)
 					{
 					site = RandomUniformTo (numSites, rseed);
-					if (trials > 100 * numSites)
+					if (trials > 100L*numSites)
 						{
-						fprintf (stderr, "\n\nERROR: after %d trials cannot find a site without events\n", 100 * numSites);
+						fprintf (stderr, "\n\nERROR: after %ld trials cannot find a site without events\n", 100L*numSites);
 						exit (-1);
 						}
 					}

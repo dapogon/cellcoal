@@ -263,6 +263,30 @@ CellCoal chooses how to store the data according to their size, and the results 
 
 **Sparse genomes.** When dense genomes would exceed 2048 MB (environment variable `CELLCOAL_DENSE_MB`), the genomes are stored sparsely: only the varying sites keep per-node columns (`CELLCOAL_SPARSE=1` forces and `CELLCOAL_SPARSE=0` disables it). Allelic dropout and genotyping errors are then applied lazily by an observation layer (same distributions, different random stream; the dropout at invariant sites is not counted). 10,000 cells x 1,000,000 sites runs in about 7 s and 360 MB for genotype outputs. Dense genomes use one byte per site. The full-sequence outputs (`-4`, `-5`, `-Y`) stop with an error on data sets above the dense limit unless the read counts are streamed. The copy-number engine (section 5.2.8) works with sparse genomes too: 10,000 cells x 1,000,000 sites with losses and gains take about 0.7 s and 260 MB for the genotype outputs.
 
+**Memory by genome length.** The memory has a part that grows with the number of sites and not with the number of cells: the structure of every site takes about 150 bytes (145 to 160 in the runs below), so about 150 MB per Mb of genome; a genome of 100 Mb would need about 15 GB for it alone, more than most computers have. On top of that, dense genomes use `2 (2 cells + 1)` bytes per site (diploid, one byte per node of the tree) while they fit in 2048 MB, and are stored sparsely, with almost no cost, above that. That is why the memory does not always grow with the number of cells (the rows marked "sparse").
+
+| Genome (sites) | 20 cells | 100 cells | 1000 cells |
+|---|---|---|---|
+| 1 Mb | 216 MB (dense) | 521 MB (dense) | 164 MB (sparse) |
+| 5 Mb | 1067 MB (dense) | 2593 MB (dense) | 798 MB (sparse) |
+| 10 Mb | 2130 MB (dense) | 1447 MB (sparse) | 1588 MB (sparse) |
+| 20 Mb | 4256 MB (dense) | 2890 MB (sparse) | 3174 MB (sparse) |
+| 30 Mb | 4298 MB (sparse) | 4333 MB (sparse) | 4755 MB (sparse) |
+
+*Maximum memory of the process, genotype outputs only (no reads), one replicate, one run per cell of the table (2.11.4, a computer with 8 GB). Conditions: `-n1 -u1e-8 -e10000 -#3`, default outputs.*
+
+With read counts the sites are not all kept: only the variable ones. The time, and not the memory, is then the limit:
+
+| Genome (sites) | 20 cells | 100 cells |
+|---|---|---|
+| 1 Mb | 1247 MB, 7.0 s | 227 MB, 24.9 s |
+| 5 Mb | 1011 MB, 30.8 s | 1034 MB, 127 s |
+| 10 Mb | 2013 MB, 54.6 s | 2042 MB, 279 s (4 min 39 s) |
+
+*Maximum memory and wall time of one replicate with read counts (`-C20 -E0.001 --vcf-fields GT:DP`), same conditions and computer as above (2 cores). The 1 Mb case with 20 cells uses more than the 5 Mb one because its per-cell, per-site data are kept in memory instead of streamed; this was not investigated further.*
+
+Up to version 2.11.4 a genome above 21.4 Mb (2^31 / 100 sites) stopped at the start with "cannot find an unmuted site" because of an integer overflow; it is fixed.
+
 **Streamed read counts.** When the per-cell, per-site read data would exceed 2048 MB (environment variable `CELLCOAL_STREAM_MB`), read counts and genotype likelihoods are simulated, and the VCF, PILEUP and CATG files written, in blocks of sites with small memory (`CELLCOAL_STREAM=1` forces and `CELLCOAL_STREAM=0` disables it). The results are the same as without streaming for the same seed and any number of threads. Everything that can be requested with read counts is available while streaming: VCF, PILEUP, CATG (`-8`), the bulk file (`-0`), the ML genotypes and haplotypes (`-1`, `-2`, `-3`, `-4`), the ancestors (`-5`) and the true haplotypes (`-Y`). The maximum-likelihood alleles of every site are written block by block to a temporary file (one byte per cell and site) and the files are produced from it row by row, so the memory is that of the streamed read counts and not that of all the genomes (200 cells x 60,000 sites with `-3 -4 -Y`: 106 MB instead of 825 MB; 1,000 cells x 30,000 sites with `-1` and `-8`: 191 MB instead of 1.7 GB). The temporary file has `cells x sites` bytes, about a third of the full genotype file; the files themselves still have `cells x sites` characters per haplotype, so very large genomes produce very large files. The computing time is still proportional to cells x sites and the VCF lists every apparent SNV.
 
 **Cache of genotype likelihoods.** The likelihoods of SNV sites can be kept in memory to avoid recalculating them when printing; the memory of that cache is set, in megabytes, with `CELLCOAL_GL_CACHE_MB` (default 256; 0 disables it). Besides, the log10 genotype likelihoods of a cell and site depend only on its four read counts and on its amplification errors. Each thread keeps a cache of the likelihoods already computed, so cells and sites with the same counts share them. It is exact (the output is bit-identical, also without `--fast`) and helps most at low coverage with a common amplification error (no `-A`, or the same value everywhere): the simulation of the read counts is then about 30% faster. When the amplification error is random in every cell and site (`-A` with variance) there are no repetitions and the cache switches itself off after 4096 lookups. `CELLCOAL_NO_GL_CACHE=1` disables it; the tests use it to check that it does not change the results.
