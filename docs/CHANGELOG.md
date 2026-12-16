@@ -2,6 +2,9 @@
 
 Every release has its own file with all the details (`docs/CHANGES-X.Y.Z.md`); this page lists them, newest first. The README has a short summary of each series.
 
+## 2.11.6
+**The VCF says which sites it lists, and a user tree with a one-child node no longer crashes.** The VCF of read counts has a `##siteRule` header line: a site is listed when the called (maximum-likelihood) genotype of at least one cell has an allele different from the reference (with the conditions of `--min-alt-reads`, `--min-alt-vaf`, `-M` and `--keep-true-sites`). A `-T` tree with a node of one child (extra parentheses) stopped with a segmentation fault; it now gives an error message that shows where. Only the header changes. See CHANGES-2.11.6.
+
 ## 2.11.5
 **Less memory, and genomes above 21.4 Mb work.** The per-site structure is smaller (10 Mb, 100 cells: 2362 -> 1447 MB); a genome of more than 21.4 Mb no longer stops with "cannot find an unmuted site" (integer overflow, fixed); read counts are streamed above 512 MB of per-cell data (was 2048 MB; 20 cells, 2 Mb: 2489 -> 410 MB, same time). The results do not change. Manual 4.3 has memory tables by genome length. See CHANGES-2.11.5.
 
