@@ -5,6 +5,7 @@ unsigned char	*mlStore = NULL;
 long				mlStoreCap = 0;
 TreeNode		*treeNodes, *coalTreeMRCA, *healthyRoot, *healthyTip;
 SiteStr			*allSites;
+SiteTruthStr		*siteTruth = NULL;
 TriNucStr		*triNucleotideMaternal, *triNucleotidePaternal;
 CellStr			*cell;
 long int		userSeed, originalSeed;

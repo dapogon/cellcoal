@@ -242,14 +242,14 @@ static void TruthAtSite (int jj)
 		if (CellAltCall (ii, jj) == YES)
 			callVar = YES;
 		}
-	allSites[jj].truthCalled = called;
-	allSites[jj].truthErrors = errors;
-	allSites[jj].truthCallVar = callVar;
-	allSites[jj].truthSingleton = (nTrueAlt == 1) ? YES : NO;
-	allSites[jj].truthHetCalled = hetCalled;  allSites[jj].truthHetErrors = hetErrors;  allSites[jj].truthHetToHom = hetToHom;
-	allSites[jj].truthHomCalled = homCalled;  allSites[jj].truthHomErrors = homErrors;
-	allSites[jj].truthHetSurviving = hetSurviving;  allSites[jj].truthHetOneDropped = hetOneDropped;
-	allSites[jj].truthDblCalled = dblCalled;  allSites[jj].truthDblErrors = dblErrors;
+	siteTruth[jj].truthCalled = called;
+	siteTruth[jj].truthErrors = errors;
+	siteTruth[jj].truthCallVar = callVar;
+	siteTruth[jj].truthSingleton = (nTrueAlt == 1) ? YES : NO;
+	siteTruth[jj].truthHetCalled = hetCalled;  siteTruth[jj].truthHetErrors = hetErrors;  siteTruth[jj].truthHetToHom = hetToHom;
+	siteTruth[jj].truthHomCalled = homCalled;  siteTruth[jj].truthHomErrors = homErrors;
+	siteTruth[jj].truthHetSurviving = hetSurviving;  siteTruth[jj].truthHetOneDropped = hetOneDropped;
+	siteTruth[jj].truthDblCalled = dblCalled;  siteTruth[jj].truthDblErrors = dblErrors;
 	}
 
 /* Simulates the reads of all the cells at site jj (and their genotype likelihoods) from the stream of the site. When the

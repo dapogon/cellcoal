@@ -844,15 +844,15 @@ int TruthMetrics (double *m)
 		return NO;
 	for (site=0; site<numSites; site++)
 		{
-		int isVar = (allSites[site].isVariant == YES), callVar = (allSites[site].truthCallVar == YES);
+		int isVar = (allSites[site].isVariant == YES), callVar = (siteTruth[site].truthCallVar == YES);
 
-		called += allSites[site].truthCalled;
-		errors += allSites[site].truthErrors;
-		hetCalled += allSites[site].truthHetCalled;  hetErrors += allSites[site].truthHetErrors;  hetToHom += allSites[site].truthHetToHom;
-		homCalled += allSites[site].truthHomCalled;  homErrors += allSites[site].truthHomErrors;
-		hetSurviving += allSites[site].truthHetSurviving;  hetOneDropped += allSites[site].truthHetOneDropped;
-		dblCalled += allSites[site].truthDblCalled;  dblErrors += allSites[site].truthDblErrors;
-		if (allSites[site].truthSingleton == YES)
+		called += siteTruth[site].truthCalled;
+		errors += siteTruth[site].truthErrors;
+		hetCalled += siteTruth[site].truthHetCalled;  hetErrors += siteTruth[site].truthHetErrors;  hetToHom += siteTruth[site].truthHetToHom;
+		homCalled += siteTruth[site].truthHomCalled;  homErrors += siteTruth[site].truthHomErrors;
+		hetSurviving += siteTruth[site].truthHetSurviving;  hetOneDropped += siteTruth[site].truthHetOneDropped;
+		dblCalled += siteTruth[site].truthDblCalled;  dblErrors += siteTruth[site].truthDblErrors;
+		if (siteTruth[site].truthSingleton == YES)
 			{
 			singletons++;
 			singletonsCalled += callVar;

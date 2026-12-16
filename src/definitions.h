@@ -90,26 +90,31 @@ typedef struct tnode
 
 typedef struct
     {
-    int		isSNV, isSNP, isVariant;
+    unsigned char	isSNV, isSNP, isVariant;
     int		trueAltMask;		/* --keep-true-sites: bit a set when a tumor cell truly carries the allele a (not the reference) */
-    int		hasArtifact;		/* --artifact-rate: some cell has an amplification artifact at this site (INFO/ARTIFACT) */
-    int		keptByTruth;		/* --keep-true-sites: a true mutation that no cell calls, written anyway (FILTER nocall) */
+    unsigned char	hasArtifact;		/* --artifact-rate: some cell has an amplification artifact at this site (INFO/ARTIFACT) */
+    unsigned char	keptByTruth;		/* --keep-true-sites: a true mutation that no cell calls, written anyway (FILTER nocall) */
 	int		numMutations, numMutationsMaternal, numMutationsPaternal;
     int     numDeletions, numDeletionsMaternal, numDeletionsPaternal;
     int     numCNLOH, numCNLOHmaternal, numCNLOHpaternal;
-	int		hasADO;
-	int		hasGenotypeError;
+	unsigned char	hasADO;
+	unsigned char	hasGenotypeError;
 	int		countA, countC, countG, countT, countN, countACGT; // alelle counts in genotypes
 	int		readCountA, readCountC, readCountG, readCountT, readCountACGT; // alelle counts in reads
 	int		countCellswithData, countDropped;
-	int		truthCalled, truthErrors, truthCallVar, truthSingleton;
-	int		truthHetCalled, truthHetErrors, truthHetToHom, truthHomCalled, truthHomErrors, truthDblCalled, truthDblErrors, truthHetSurviving, truthHetOneDropped;	/* the same split by true genotype (het / hom) and by doublet status */	/* --summary: genotypes called from reads, wrong ones, and whether the ML genotypes show a variant at this site */
 	int		referenceAllele;
-	int		*alternateAlleles;
+	int		alternateAlleles[4];
 	int		numAltAlleles;
     double  rateMultiplier;
 	}
     SiteStr;
+
+typedef struct
+    {
+	int		truthCalled, truthErrors, truthCallVar, truthSingleton;
+	int		truthHetCalled, truthHetErrors, truthHetToHom, truthHomCalled, truthHomErrors, truthDblCalled, truthDblErrors, truthHetSurviving, truthHetOneDropped;	/* the same split by true genotype (het / hom) and by doublet status */	/* --summary: genotypes called from reads, wrong ones, and whether the ML genotypes show a variant at this site */
+    }
+    SiteTruthStr;	/* --summary: only allocated with reads (siteTruth) */
 
 
 typedef struct

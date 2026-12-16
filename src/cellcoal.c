@@ -288,8 +288,8 @@ static void AllocateReplicate (void)
 		}
 	AllocateCellStructure ();
 	allSites = (SiteStr*) Checked (calloc (numSites, sizeof(SiteStr)), "Could not allocate the allSites structure\n");
-	for (i=0; i<numSites; i++)
-		allSites[i].alternateAlleles = (int *) Checked (calloc (4, sizeof(int)), "Could not allocate the allSites[i].alternateAlleles[] structure\n");
+	if (doNGS == YES)
+		siteTruth = (SiteTruthStr*) Checked (calloc (numSites, sizeof(SiteTruthStr)), "Could not allocate the siteTruth structure\n");
 	/* the arrays below keep the index for different types of sites */
 	SNVsites = (int*) Checked (calloc (numSites, sizeof(int)), "Could not allocate the SNVsites structure\n");
 	variantSites = (int*) Checked (calloc (numSites, sizeof(int)), "Could not allocate the variantSites structure\n");
@@ -515,9 +515,9 @@ static void FreeReplicate (int dataSetNum)
 		}
 	if (doTreeRateSwitches == YES)
 		free (treeRateInfo);
-	for (i=0; i<numSites; i++)
-		free (allSites[i].alternateAlleles);
 	free (allSites);
+	free (siteTruth);
+	siteTruth = NULL;
 	free (SNVsites);
 	free (mlStore);
 	free (cellCovMult);

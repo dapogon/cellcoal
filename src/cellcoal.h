@@ -200,6 +200,7 @@ void WriteOptionsJson (FILE *fp, const char *commandLine, const char *indent);
 /* Global variables */
 extern TreeNode		*treeNodes, *coalTreeMRCA, *healthyRoot, *healthyTip;
 extern SiteStr			*allSites;
+extern SiteTruthStr		*siteTruth;
 extern TriNucStr		*triNucleotideMaternal, *triNucleotidePaternal;
 extern CellStr			*cell;
 extern long int		userSeed, originalSeed;
