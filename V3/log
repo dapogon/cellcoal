@@ -1,11 +1,11 @@
 ______________________________________________________________________
 
-Cell coalescent simulation - CellCoal  version 2.11.7
+Cell coalescent simulation - CellCoal  version 2.11.6
 (c) 2016-2022 David Posada - dposada@uvigo.es
 ______________________________________________________________________
 
-Thu Dec 17 22:05:15 2026
-Command line arguments (some might not affect) =  /home/claude/cellcoal/bin/cellcoal-2.11.7 -n1 -s10 -l2000 -j1200 -e1000 -C10 -#7 -oV3 -J5 -D0.02 -A0.0028 0.00005 0
+Wed Dec 16 22:39:03 2026
+Command line arguments (some might not affect) =  /home/claude/cellcoal/bin/cellcoal-2.11.6 -n1 -s10 -l2000 -j1200 -e1000 -C10 -#7 -oV3 -J5 -D0.02 -A0.0028 0.00005 0
 
 Run settings
 ------------
