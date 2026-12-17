@@ -1792,6 +1792,7 @@ Every release has a file with all its details (`docs/CHANGES-X.Y.Z.md`), and `do
 | 2.8.1 | `-c` germline SNPs flagged `GERMLINE` in the VCF (they were `SOMATIC`); `--wga pta` calibrated with real PTA data (`--gain-sd 0.55`, `--gain-len 180000`); faster CRC of BAM/BCF | 5.2.1, 5.4.1 |
 | 2.8.2 | `--amp-signature pta` (the PTA artifact signature of SCAN2 built in); `--wga pta` includes it | 5.4.4 |
 | 2.9.0 | `--artifact-rate` (early PTA artifacts on one haplotype, opt-in), with `--artifact-cell-var`, `--artifact-frac`, `--artifact-frac-var`; `artifacts.tsv` and `INFO/ARTIFACT` | 5.4.4 |
+| 2.11.7 | `--vcf-all-sites`; `tools/error_reads_by_site.py`; empty grouped value and infinite copy-number rate refused | 5.6 |
 | 2.11.6 | VCF header `##siteRule` (which sites are listed); a user tree with a node of one child is refused with a message | 4.3 |
 | 2.11.5 | Less memory per site, read counts streamed above 512 MB, genomes above 21.4 Mb fixed; memory tables by genome length (4.3) | 4.3 |
 | 2.11.4 | `--wga pta`: `--ado-block` 1000, fitted to the persistence of allele loss in real PTA cells (the simulated data of `--wga pta` change) | 5.4.4 |

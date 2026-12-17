@@ -2,6 +2,9 @@
 
 Every release has its own file with all the details (`docs/CHANGES-X.Y.Z.md`); this page lists them, newest first. The README has a short summary of each series.
 
+## 2.11.7
+**`--vcf-all-sites`, an example tool, and two bug fixes.** With `--vcf-all-sites` the VCF/BCF of read counts lists every site (also streamed), for measuring what happens at the sites that nobody calls; `tools/error_reads_by_site.py` is an example. `--tree growth=:` (an empty grouped value) no longer crashes, and an infinite or huge `--seg-loss-rate` / `--seg-gain-rate` is refused instead of using all the memory. Without the new option the output does not change. See CHANGES-2.11.7.
+
 ## 2.11.6
 **The VCF says which sites it lists, and a user tree with a one-child node no longer crashes.** The VCF of read counts has a `##siteRule` header line: a site is listed when the called (maximum-likelihood) genotype of at least one cell has an allele different from the reference (with the conditions of `--min-alt-reads`, `--min-alt-vaf`, `-M` and `--keep-true-sites`). A `-T` tree with a node of one child (extra parentheses) stopped with a segmentation fault; it now gives an error message that shows where. Only the header changes. See CHANGES-2.11.6.
 

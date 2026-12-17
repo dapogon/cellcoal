@@ -1,6 +1,2 @@
 # CellCoal (next version) — what changed
 
-- **New option `--vcf-all-sites`** (needs `-C`): the VCF/BCF lists every site of the genome with the reads, likelihoods and true genotype of every cell (`inv` for the sites that no cell calls as variable, ALT `.` when no read shows another base, no `AF` there), also when the reads are streamed. For measuring the error reads at the sites without a mutation or the false positives of a caller. Without it the output is identical to before.
-- **New tool `tools/error_reads_by_site.py`**: from a VCF written with `--vcf-all-sites` it gives the error reads of the cells without a mutation by the mutation status of the site (example in the manual, section 5.6).
-- **Bug fixed: a grouped option whose value has no content** (for example `--tree growth=:`) crashed with a segmentation fault (an uninitialized pointer); it now stops with "this key needs a value (key=value)". Found by the static analysis of `groups.c`.
-- **Bug fixed: an infinite or huge copy-number rate** (`--seg-loss-rate 1e999`, `--seg-gain-rate nan`) made the program allocate memory until the system killed it; the rates must now be numbers from 0 to 1000. Found by trying odd values on every grouped option.
