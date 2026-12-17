@@ -1,7 +1,7 @@
 1
 [#1]
 ##fileformat=VCFv4.3
-##filedate=Wed Dec 16 22:39:03 2026
+##filedate=Thu Dec 17 22:05:15 2026
 ##source=CellCoal SNV simulation
 ##siteRule="Every site of the genome is listed (--vcf-all-sites), also the sites that no cell calls as variable (ID inv); ALT is . when no read shows a base other than the reference; the true genotypes are in TG"
 ##contig=<ID=1>

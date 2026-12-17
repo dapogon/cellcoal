@@ -1407,7 +1407,11 @@ void WriteTruthVcf (int dataSetNum)
 				if (code < 0)
 					strcpy (gt + 2*h, ".");
 				else
-					sprintf (gt + 2*h, "%d", code);
+					{
+					/* code is 0 to 3 (reference or one of at most three alternates): one digit */
+					gt[2*h] = (char) ('0' + code);
+					gt[2*h + 1] = '\0';
+					}
 				if (h == 0)
 					gt[1] = '|';
 				}

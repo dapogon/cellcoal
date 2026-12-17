@@ -17,6 +17,19 @@
 #include "bgzf.h"
 
 /* ---------- growable byte buffer ---------- */
+/* malloc that stops with a message instead of continuing with a null pointer */
+static void *BMalloc (size_t n)
+	{
+	void *p = malloc (n > 0 ? n : 1);
+
+	if (!p)
+		{
+		fprintf (stderr, "Out of memory writing the BCF\n");
+		exit (-1);
+		}
+	return p;
+	}
+
 typedef struct { unsigned char *d; size_t n, cap; } Bytes;
 
 static void BNeed (Bytes *b, size_t k)
@@ -361,8 +374,8 @@ static void PutNumericField (Bytes *indiv, char ***cl, int k, int kind, int nsam
 		if (c > len)
 			len = c;
 		}
-	iv = (long*) malloc ((size_t) nsamples * len * sizeof(long));
-	miss = (unsigned char*) malloc ((size_t) nsamples * len);
+	iv = (long*) BMalloc ((size_t) nsamples * len * sizeof(long));
+	miss = (unsigned char*) BMalloc ((size_t) nsamples * len);
 	for (s=0; s<nsamples; s++)
 		{
 		int nn;
@@ -415,7 +428,7 @@ static void PutNumericField (Bytes *indiv, char ***cl, int k, int kind, int nsam
 static void PutFormatFields (Bytes *indiv, char **tok, char **keys, int nkeys, int nsamples, long lineNo)
 	{
 	enum { MAXKEYS = 32 };
-	char	***cl = (char***) malloc (nsamples * sizeof(char**));
+	char	***cl = (char***) BMalloc ((size_t) nsamples * sizeof(char**));
 	char	*parts[MAXKEYS];
 	int		k, s, d;
 
@@ -424,7 +437,7 @@ static void PutFormatFields (Bytes *indiv, char **tok, char **keys, int nkeys, i
 		{
 		int np;
 
-		cl[s] = (char**) malloc (nkeys * sizeof(char*));
+		cl[s] = (char**) BMalloc ((size_t) nkeys * sizeof(char*));
 		np = Split (tok[9+s], ':', parts, MAXKEYS);
 		for (k=0; k<nkeys; k++)
 			cl[s][k] = (k < np) ? parts[k] : (char*) ".";
@@ -457,7 +470,7 @@ static void ConvertRecord (Bytes *rec, char *line, int nsamples, long lineNo)
 	size_t			where;
 
 	if (!tok)
-		tok = (char**) malloc ((size_t)(nsamples + 16) * sizeof(char*));
+		tok = (char**) BMalloc ((size_t)(nsamples + 16) * sizeof(char*));
 	ntok = Split (line, '\t', tok, nsamples + 16);
 	if (ntok < 9 + nsamples)
 		FailLine (lineNo, "too few fields");
