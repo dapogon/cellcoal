@@ -250,6 +250,11 @@ void CheckModeOptions (void)
 		};
 	int		k;
 
+	if (reads && doPrintSNVgenotypes == YES)	/* the reads mode has no read counts per site, so there are no genotypes called from them (it used to crash) */
+		{
+		fprintf (stderr, "\n!!! PARAMETER ERROR: -1 (SNV genotypes called from the read counts) is not used with --bam/--fastq (reads mode), which has no read counts per site: the true genotypes of the sites are in truth.vcf\n\n");
+		exit (-1);
+		}
 	if (reads)
 		for (k=0; o[k].name; k++)
 			if (o[k].given)

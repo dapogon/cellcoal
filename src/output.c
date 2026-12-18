@@ -1457,7 +1457,7 @@ void PrintUsageAll (FILE *fp)
 	fprintf (fp,"\n\n*** GROUPS OF PARAMETERS ***");
 	fprintf (fp,"\nThe parameters that belong together are given in one option, as a list of keys separated by commas; a key has a value (key=value;");
 	fprintf (fp,"\nseveral numbers are separated by ':') or is a switch. Example:");
-	fprintf (fp,"\n  %s -n10 -s20 -l1000 -u1e-6 -C10 --ado mean=0.1,block=3000 --amplification error=0.05:0.01:0 --reads bam,fastq --output snv-genotypes,vcf-gz", PROGRAM_NAME);
+	fprintf (fp,"\n  %s -n10 -s20 -l1000 -u1e-6 -C10 --ado mean=0.1,block=3000 --amplification error=0.05:0.01:0 --reads bam,fastq", PROGRAM_NAME);
 	PrintGroupHelp (fp);
 
 	fprintf (fp,"\n\n*** RUN ***");
